@@ -34,6 +34,7 @@ import type {
 
 import os from "node:os";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import { styleText } from "node:util";
 
 import {
@@ -59,6 +60,7 @@ import { pluralize } from "@nomicfoundation/hardhat-utils/string";
 import pMap from "p-map";
 
 import { FileBuildResultType } from "../../../../types/solidity/build-system.js";
+import { setSpanAttribute, span } from "../../../performance/spans.js";
 import { getHardhatVersion } from "../../../utils/package.js";
 import { DEFAULT_BUILD_PROFILE } from "../build-profiles.js";
 import { getSolcCompilerForConfig } from "../solidity-hooks.js";
@@ -83,6 +85,7 @@ import {
   parseRootPath,
 } from "./root-paths-utils.js";
 import { SolcConfigSelector } from "./solc-config-selection.js";
+import { getCompilationJobSpanAttributes } from "./span-attributes.js";
 import { shouldSuppressWarning } from "./warning-suppression.js";
 
 const log = createDebug("hardhat:core:solidity:build-system");
@@ -283,12 +286,20 @@ export class SolidityBuildSystemImplementation implements SolidityBuildSystem {
   ): Promise<CompilationJobCreationError | Map<string, FileBuildResult>> {
     this.#ensureSplitCompilationModeIfTestsScope(options?.scope);
 
-    return await this.#hooks.runHandlerChain(
-      "solidity",
-      "build",
-      [rootFilePaths, options],
-      async (_context, nextRootFilePaths, nextOptions) =>
-        await this.#build(nextRootFilePaths, nextOptions),
+    const scope = this.#getTracedScope(options?.scope);
+
+    return await span(
+      "solidity.build",
+      scope,
+      async () =>
+        await this.#hooks.runHandlerChain(
+          "solidity",
+          "build",
+          [rootFilePaths, options],
+          async (_context, nextRootFilePaths, nextOptions) =>
+            await this.#build(nextRootFilePaths, nextOptions),
+        ),
+      { "solidity.scope": scope },
     );
   }
 
@@ -336,6 +347,11 @@ export class SolidityBuildSystemImplementation implements SolidityBuildSystem {
         ...new Set(compilationJobsPerFile.values()),
       ];
 
+      setSpanAttribute(
+        "solidity.compilation_jobs",
+        runnableCompilationJobs.length,
+      );
+
       // NOTE: We precompute the build ids in parallel here, which are cached
       // internally in each compilation job
       await Promise.all(
@@ -355,27 +371,63 @@ export class SolidityBuildSystemImplementation implements SolidityBuildSystem {
         runnableCompilationJobs,
       );
 
-      const results: CompilationResult[] = await pMap(
-        sortedCompilationJobs,
-        async (runnableCompilationJob) => {
-          const { output, compiler } = await this.runCompilationJob(
-            runnableCompilationJob,
-            resolvedOptions,
-          );
+      // The sum of every job's compile time, which stays complete even if a
+      // large trace's job spans are dropped before it's reported. The jobs
+      // run in parallel, so it's more than the compile step's duration.
+      let compileTimeMs = 0;
 
-          return {
-            compilationJob: runnableCompilationJob,
-            compilerOutput: output,
-            compiler,
-          };
-        },
-        {
-          concurrency: resolvedOptions.concurrency,
-          // An error when running the compiler is not a compilation failure, but
-          // a fatal failure trying to run it, so we just throw on the first error
-          stopOnError: true,
-        },
+      const results: CompilationResult[] = await span(
+        "solidity.compile",
+        this.#getTracedScope(resolvedOptions.scope),
+        async () =>
+          await pMap(
+            sortedCompilationJobs,
+            async (runnableCompilationJob) => {
+              const startMs = performance.now();
+
+              const runJob = async () =>
+                await this.runCompilationJob(
+                  runnableCompilationJob,
+                  resolvedOptions,
+                );
+
+              const { output, compiler } = await span(
+                "solc.compile",
+                runnableCompilationJob.solcConfig.version,
+                async () => {
+                  const result = await runJob();
+
+                  // solc reports compilation errors in its output rather than
+                  // failing, so the span records the outcome, to tell the
+                  // times of failed compilations apart.
+                  setSpanAttribute(
+                    "solc.success",
+                    !this.#hasCompilationErrors(result.output),
+                  );
+
+                  return result;
+                },
+                getCompilationJobSpanAttributes(runnableCompilationJob),
+              );
+
+              compileTimeMs += performance.now() - startMs;
+
+              return {
+                compilationJob: runnableCompilationJob,
+                compilerOutput: output,
+                compiler,
+              };
+            },
+            {
+              concurrency: resolvedOptions.concurrency,
+              // An error when running the compiler is not a compilation failure, but
+              // a fatal failure trying to run it, so we just throw on the first error
+              stopOnError: true,
+            },
+          ),
       );
+
+      setSpanAttribute("solidity.compile_time_ms", Math.round(compileTimeMs));
 
       const successfulResults = results.filter(
         (result) => !this.#hasCompilationErrors(result.compilerOutput),
@@ -1424,6 +1476,17 @@ export class SolidityBuildSystemImplementation implements SolidityBuildSystem {
       message.includes("log") &&
       message.includes("type(library console)")
     );
+  }
+
+  /**
+   * Returns the scope a build is traced with: `unified` when contracts and
+   * tests are compiled together, as they are unless `splitTestsCompilation` is
+   * set, where the build options' scope would still default to `contracts`.
+   */
+  #getTracedScope(scope: BuildScope | undefined): BuildScope | "unified" {
+    return this.#options.solidityConfig.splitTestsCompilation
+      ? (scope ?? "contracts")
+      : "unified";
   }
 
   #isFatalError(error: CompilerOutputError): boolean {

@@ -39,7 +39,11 @@ export type SpanOp =
   /** A task's action, wherever it's called from. */
   | "hardhat.task"
   /** A run of the Solidity build system. */
-  | "solidity.build";
+  | "solidity.build"
+  /** The step of a build that runs its compilation jobs, in parallel. */
+  | "solidity.compile"
+  /** A compilation job, which runs a single solc version. */
+  | "solc.compile";
 
 /**
  * A value that can be attached to a span. Only primitives, so that every
