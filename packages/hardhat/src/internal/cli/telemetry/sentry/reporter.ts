@@ -1,5 +1,8 @@
+import type { Scope } from "@sentry/core";
+
 import { createDebug } from "@nomicfoundation/hardhat-utils/debug";
 
+import { getCurrentSpanId, getTraceId } from "../../../performance/tracing.js";
 import { getHardhatVersion } from "../../../utils/package.js";
 import { isTelemetryAllowed } from "../telemetry-permissions.js";
 
@@ -24,6 +27,29 @@ export async function sendErrorTelemetry(
 
 export function setCliHardhatConfigPath(configPath: string): void {
   Reporter.setHardhatConfigPath(configPath);
+}
+
+/**
+ * Makes the errors captured in the scope point at this run's performance
+ * trace, and at the span that was current when they were reported, so that
+ * Sentry shows them together.
+ *
+ * Sentry builds an error's trace context from the scope's propagation context.
+ * The trace id exists even if the run isn't traced; it's only missing when
+ * Hardhat wasn't run through its CLI, and the scope is left alone then.
+ */
+export function linkScopeToPerformanceTrace(scope: Scope): void {
+  const traceId = getTraceId();
+
+  if (traceId === undefined) {
+    return;
+  }
+
+  scope.setPropagationContext({
+    traceId,
+    propagationSpanId: getCurrentSpanId(),
+    sampleRand: Math.random(),
+  });
 }
 
 // ATTENTION: this function is exported for testing, do not directly use it in production
@@ -104,7 +130,10 @@ class Reporter {
     if (!this.#telemetryEnabled) {
       return false;
     }
-    const { captureException, flush } = await import("@sentry/core");
+    const { captureException, flush, getCurrentScope } =
+      await import("@sentry/core");
+
+    linkScopeToPerformanceTrace(getCurrentScope());
 
     log("Capturing exception");
 
