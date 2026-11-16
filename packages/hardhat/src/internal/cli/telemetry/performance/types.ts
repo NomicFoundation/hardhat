@@ -8,8 +8,8 @@ import type {
 } from "../../../performance/types.js";
 
 /**
- * What the main process hands to the reporting subprocess, through a temp
- * file. Both sides always come from the same Hardhat installation, so this
+ * What the main process hands to the reporting subprocess, as a command-line
+ * argument. Both sides always come from the same Hardhat installation, so this
  * format never has to be compatible across versions.
  */
 export interface PerformanceTracePayload {
