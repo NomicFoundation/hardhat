@@ -125,15 +125,18 @@ const defaultEvmTargets: { [key: string]: string } = {
   "0.8.28": "cancun",
   "0.8.29": "cancun",
   "0.8.30": "prague",
+  "0.8.31-pre.1": "prague",
   "0.8.31": "osaka",
   "0.8.32": "osaka",
   "0.8.33": "osaka",
   "0.8.34": "osaka",
+  "0.8.35-pre.1": "osaka",
   "0.8.35": "osaka",
   "0.8.36": "osaka",
   "0.8.37": "osaka",
   "0.8.38": "osaka",
   "0.8.39": "osaka",
+  "0.9.0-pre.1": "osaka",
 };
 
 export function getEvmVersionFromSolcVersion(
