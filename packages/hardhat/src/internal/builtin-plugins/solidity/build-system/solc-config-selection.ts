@@ -8,7 +8,7 @@ import type { DependencyGraph } from "../../../../types/solidity.js";
 
 import { assertHardhatInvariant } from "@nomicfoundation/hardhat-errors";
 import { shortenPath } from "@nomicfoundation/hardhat-utils/path";
-import { intersects, maxSatisfying, satisfies } from "semver";
+import { intersects, maxSatisfying, prerelease, satisfies } from "semver";
 
 import { CompilationJobCreationErrorReason } from "../../../../types/solidity/build-system.js";
 
@@ -18,9 +18,59 @@ import { CompilationJobCreationErrorReason } from "../../../../types/solidity/bu
  * prereleases are only ever selected when the user explicitly configures one
  * (e.g. `0.9.0-pre.1`), so we include them in the matching. This mirrors solc,
  * which accepts a prerelease if its version satisfies the pragma, treating
- * it as lower than the release it precedes.
+ * it as lower than the release it precedes. See `canCompile` for the one case
+ * where solc and `semver` disagree.
  */
 const SEMVER_OPTIONS = { includePrerelease: true };
+
+/**
+ * Returns true if any version in a version range is partial, i.e. it has fewer
+ * than three parts (`0.8`, `>=0.8`) or an `x` or `*` part (`0.8.x`), with the
+ * exception of a bare `*`.
+ */
+function hasPartialVersion(versionRange: string): boolean {
+  return versionRange
+    .split(/\s+|\|\|/)
+    .map((token) => token.replace(/^[<>=^~v]+/, ""))
+    .filter((version) => version !== "" && version !== "*" && version !== "-")
+    .some((version) => {
+      const parts = version.split(".");
+      return parts.length < 3 || parts.some((part) => /^[xX*]$/.test(part));
+    });
+}
+
+/**
+ * Returns true if a compiler version can be used for a version range.
+ *
+ * On top of `semver`, a prerelease never satisfies a version range with a
+ * partial version. Solc rejects a prerelease for `0.9` and `0.9.x`, because it
+ * ranks a prerelease below its release, and for `0.8` and `0.8.x` (solc issue
+ * #12812), while `semver` accepts both. Hardhat must not select a compiler
+ * that solc would reject the file with, so it is stricter than `semver` here.
+ * It is never looser than solc, and only rarely stricter (e.g. `>=0.8`).
+ */
+function canCompile(version: string, versionRange: string): boolean {
+  if (!satisfies(version, versionRange, SEMVER_OPTIONS)) {
+    return false;
+  }
+
+  return prerelease(version) === null || !hasPartialVersion(versionRange);
+}
+
+/**
+ * Returns the highest compiler version that can be used for a version range,
+ * as defined by `canCompile`, or `null` if there's none.
+ */
+function maxCompilerVersion(
+  versions: string[],
+  versionRange: string,
+): string | null {
+  return maxSatisfying(
+    versions.filter((version) => canCompile(version, versionRange)),
+    versionRange,
+    SEMVER_OPTIONS,
+  );
+}
 
 export class SolcConfigSelector {
   readonly #buildProfileName: string;
@@ -76,9 +126,7 @@ export class SolcConfigSelector {
 
     // if there's an override, we only check that
     if (overriddenCompiler !== undefined) {
-      if (
-        !satisfies(overriddenCompiler.version, versionRange, SEMVER_OPTIONS)
-      ) {
+      if (!canCompile(overriddenCompiler.version, versionRange)) {
         return this.#getCompilationJobCreationError(
           root,
           subgraph,
@@ -92,11 +140,7 @@ export class SolcConfigSelector {
 
     // if there's no override, we find a compiler that matches the version range
     const compilerVersions = this.#buildProfile.compilers.map((x) => x.version);
-    const matchingVersion = maxSatisfying(
-      compilerVersions,
-      versionRange,
-      SEMVER_OPTIONS,
-    );
+    const matchingVersion = maxCompilerVersion(compilerVersions, versionRange);
 
     if (matchingVersion === null) {
       return this.#getCompilationJobCreationError(
@@ -145,10 +189,7 @@ export class SolcConfigSelector {
 
     if (overridden) {
       // The root may not be compatible with the override version
-      if (
-        maxSatisfying(compilerVersions, rootVersionRange, SEMVER_OPTIONS) ===
-        null
-      ) {
+      if (maxCompilerVersion(compilerVersions, rootVersionRange) === null) {
         return {
           success: false,
           reason:
@@ -168,9 +209,7 @@ export class SolcConfigSelector {
         const depOwnRange =
           transitiveDependency.dependency.content.versionPragmas.join(" ");
 
-        if (
-          maxSatisfying(compilerVersions, depOwnRange, SEMVER_OPTIONS) === null
-        ) {
+        if (maxCompilerVersion(compilerVersions, depOwnRange) === null) {
           return {
             success: false,
             reason:
@@ -194,9 +233,7 @@ export class SolcConfigSelector {
 
     // Non-overridden case: we first check if the root is compatible with any
     // configured compiler
-    if (
-      maxSatisfying(compilerVersions, rootVersionRange, SEMVER_OPTIONS) === null
-    ) {
+    if (maxCompilerVersion(compilerVersions, rootVersionRange) === null) {
       return {
         success: false,
         reason:
@@ -223,9 +260,7 @@ export class SolcConfigSelector {
 
       // A transitive dependency can have a pragma that's incompatible with
       // all the configured compilers
-      if (
-        maxSatisfying(compilerVersions, depOwnRange, SEMVER_OPTIONS) === null
-      ) {
+      if (maxCompilerVersion(compilerVersions, depOwnRange) === null) {
         return {
           success: false,
           reason:
@@ -259,9 +294,7 @@ export class SolcConfigSelector {
       // The root and the version ranges to get to this transitive dependency
       // may not be compatible with any configured compiler.
       const combinedRange = `${rootVersionRange} ${transitiveDependencyVersionRange}`;
-      if (
-        maxSatisfying(compilerVersions, combinedRange, SEMVER_OPTIONS) === null
-      ) {
+      if (maxCompilerVersion(compilerVersions, combinedRange) === null) {
         return {
           success: false,
           reason:

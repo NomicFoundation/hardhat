@@ -579,6 +579,80 @@ describe("SolcConfigSelector", () => {
         assert.equal(config.success, false, `${pragma} should not match`);
       }
     });
+
+    it("should not select a prerelease for a version range with a partial version, like solc", () => {
+      buildProfile.compilers.push({ version: "0.9.0-pre.1", settings: {} });
+
+      for (const pragma of ["0.9", "0.9.x", "0.x", "^0", ">=0.8"]) {
+        root.content.versionPragmas = [pragma];
+
+        const selector = new SolcConfigSelector(buildProfileName, buildProfile);
+        const config =
+          selector.selectBestSolcConfigForSingleRootGraph(dependencyGraph);
+
+        assert.equal(config.success, false, `${pragma} should not match`);
+      }
+    });
+
+    it("should select a release over a prerelease that a partial version excludes", () => {
+      buildProfile.compilers.push(
+        { version: "0.8.30", settings: {} },
+        { version: "0.8.35-pre.1", settings: {} },
+      );
+
+      for (const pragma of ["0.8.x", "0.8"]) {
+        root.content.versionPragmas = [pragma];
+
+        const selector = new SolcConfigSelector(buildProfileName, buildProfile);
+        const config =
+          selector.selectBestSolcConfigForSingleRootGraph(dependencyGraph);
+
+        assert.deepEqual(
+          config,
+          { success: true, config: buildProfile.compilers[0] },
+          `${pragma} should select 0.8.30`,
+        );
+      }
+    });
+
+    it("should select a prerelease for a version range without partial versions", () => {
+      buildProfile.compilers.push(
+        { version: "0.8.30", settings: {} },
+        { version: "0.8.35-pre.1", settings: {} },
+      );
+
+      for (const pragma of ["^0.8.0", "~0.8.0", "<0.9.0", "*"]) {
+        root.content.versionPragmas = [pragma];
+
+        const selector = new SolcConfigSelector(buildProfileName, buildProfile);
+        const config =
+          selector.selectBestSolcConfigForSingleRootGraph(dependencyGraph);
+
+        assert.deepEqual(
+          config,
+          { success: true, config: buildProfile.compilers[1] },
+          `${pragma} should select 0.8.35-pre.1`,
+        );
+      }
+    });
+
+    it("should reject a prerelease override for a version range with a partial version", () => {
+      root.content.versionPragmas = ["0.8.x"];
+      buildProfile.overrides[root.inputSourceName] = {
+        version: "0.8.35-pre.1",
+        settings: {},
+      };
+
+      const selector = new SolcConfigSelector(buildProfileName, buildProfile);
+      const config =
+        selector.selectBestSolcConfigForSingleRootGraph(dependencyGraph);
+
+      assert.equal(config.success, false);
+      assert.equal(
+        !config.success && config.reason,
+        CompilationJobCreationErrorReason.INCOMPATIBLE_OVERRIDDEN_SOLC_VERSION,
+      );
+    });
   });
 
   describe("Edge cases", () => {
