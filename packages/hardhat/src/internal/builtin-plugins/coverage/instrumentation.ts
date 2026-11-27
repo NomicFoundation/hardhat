@@ -42,14 +42,16 @@ export function instrumentSolidityFileForCompilationJob({
     parsedLatestSupportedVersion !== undefined,
     `Invalid latest supported solidity version: ${latestSupportedVersion}`,
   );
-  let instrumentationVersion = compilationJobSolcVersion;
-  const parsedInstrumentationVersion = parseVersion(instrumentationVersion, {
+  const parsedInstrumentationVersion = parseVersion(compilationJobSolcVersion, {
     allowPrerelease: true,
   });
   assertHardhatInvariant(
     parsedInstrumentationVersion !== undefined,
-    `Invalid solc version: ${instrumentationVersion}`,
+    `Invalid solc version: ${compilationJobSolcVersion}`,
   );
+  // EDR only accepts release versions, so a prerelease (e.g. `0.8.35-pre.1`)
+  // is instrumented as the release it precedes.
+  let instrumentationVersion = parsedInstrumentationVersion.join(".");
   if (
     !lowerThanOrEqual(
       parsedInstrumentationVersion,
