@@ -1,4 +1,5 @@
 ---
+# docs: https://github.com/NomicFoundation/hardhat-website/pull/337
 "hardhat": minor
 "@nomicfoundation/hardhat-utils": minor
 ---
