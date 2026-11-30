@@ -417,6 +417,43 @@ describe("SolcConfigSelector", () => {
           });
         });
 
+        it("should return import of incompatible file error if a partial dependency version range clashes with the root version range", () => {
+          buildProfile.compilers.push({
+            version: "0.7.6",
+            settings: {},
+          });
+          buildProfile.compilers.push({
+            version: "0.8.30",
+            settings: {},
+          });
+
+          const partialRoot = createProjectResolvedFile("partial-root.sol", [
+            "<0.8.0",
+          ]);
+          const dependency = createProjectResolvedFile("dependency.sol", [
+            "0.8",
+          ]);
+          const graph = new DependencyGraphImplementation();
+          graph.addRootFile(partialRoot.inputSourceName, partialRoot);
+          graph.addDependency(partialRoot, dependency);
+
+          const selector = new SolcConfigSelector(
+            buildProfileName,
+            buildProfile,
+          );
+          const config = selector.selectBestSolcConfigForSingleRootGraph(graph);
+
+          assert.deepEqual(config, {
+            success: false,
+            reason:
+              CompilationJobCreationErrorReason.IMPORT_OF_INCOMPATIBLE_FILE,
+            rootFilePath: partialRoot.fsPath,
+            buildProfile: buildProfileName,
+            incompatibleImportPath: [dependency.fsPath],
+            formattedReason: `Following these imports leads to an incompatible solc version pragma that no version can satisfy:\n  * .${path.sep}${path.relative(process.cwd(), partialRoot.fsPath)}\n  * .${path.sep}${path.relative(process.cwd(), dependency.fsPath)}`,
+          });
+        });
+
         it("should return import of incompatible file error for a transitive dependency chain", () => {
           buildProfile.compilers.push({
             version: "0.7.0",

@@ -273,14 +273,11 @@ export class SolcConfigSelector {
       }
 
       // The root and the version ranges to get to this transitive dependency
-      // may be contradictory, so no version ever can satisfy them.
-      if (
-        !intersects(
-          rootVersionRange,
-          transitiveDependencyVersionRange,
-          SEMVER_OPTIONS,
-        )
-      ) {
+      // may be contradictory, so no version ever can satisfy them. This
+      // doesn't use `SEMVER_OPTIONS`: a prerelease never satisfies a partial
+      // version range (see `canCompile`), and those are the only ranges where
+      // including prereleases makes two ranges intersect.
+      if (!intersects(rootVersionRange, transitiveDependencyVersionRange)) {
         return {
           success: false,
           reason: CompilationJobCreationErrorReason.IMPORT_OF_INCOMPATIBLE_FILE,
