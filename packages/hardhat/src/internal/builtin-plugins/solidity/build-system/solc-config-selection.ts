@@ -48,13 +48,22 @@ function hasPartialVersion(versionRange: string): boolean {
  * #12812), while `semver` accepts both. Hardhat must not select a compiler
  * that solc would reject the file with, so it is stricter than `semver` here.
  * It is never looser than solc, and only rarely stricter (e.g. `>=0.8`).
+ *
+ * Like `semver` and solc, each `||` alternative is checked on its own, so a
+ * partial version in one alternative doesn't affect the others.
  */
 function canCompile(version: string, versionRange: string): boolean {
-  if (!satisfies(version, versionRange, SEMVER_OPTIONS)) {
-    return false;
+  if (prerelease(version) === null) {
+    return satisfies(version, versionRange, SEMVER_OPTIONS);
   }
 
-  return prerelease(version) === null || !hasPartialVersion(versionRange);
+  return versionRange
+    .split("||")
+    .some(
+      (alternative) =>
+        satisfies(version, alternative, SEMVER_OPTIONS) &&
+        !hasPartialVersion(alternative),
+    );
 }
 
 /**
