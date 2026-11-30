@@ -76,6 +76,7 @@ describe("hex", () => {
   describe("hexStringToBigInt", () => {
     it("Should convert a hexadecimal string to a bigint", () => {
       assert.equal(hexStringToBigInt("0x"), 0n);
+      assert.equal(hexStringToBigInt("0X"), 0n);
       assert.equal(hexStringToBigInt("0x0"), 0n);
       assert.equal(hexStringToBigInt("0x1"), 1n);
       assert.equal(hexStringToBigInt("0xf"), 15n);
@@ -111,6 +112,7 @@ describe("hex", () => {
   describe("hexStringToNumber", () => {
     it("Should convert a hexadecimal string to a number", () => {
       assert.equal(hexStringToNumber("0x"), 0);
+      assert.equal(hexStringToNumber("0X"), 0);
       assert.equal(hexStringToNumber("0x0"), 0);
       assert.equal(hexStringToNumber("0x1"), 1);
       assert.equal(hexStringToNumber("0xf"), 15);

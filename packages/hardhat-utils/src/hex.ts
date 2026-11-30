@@ -45,7 +45,10 @@ export function hexStringToBigInt(hexString: string): bigint {
   let prefixedHexString = getPrefixedHexString(hexString);
   // BigInt does not support "0x" as a valid hexadecimal number, so we need to
   // add a zero after the prefix if the string is "0x".
-  prefixedHexString = prefixedHexString === "0x" ? "0x0" : prefixedHexString;
+  prefixedHexString =
+    prefixedHexString === "0x" || prefixedHexString === "0X"
+      ? "0x0"
+      : prefixedHexString;
 
   const bigInt = BigInt(prefixedHexString);
 
@@ -75,7 +78,10 @@ export function hexStringToNumber(hexString: string): number {
   let prefixedHexString = getPrefixedHexString(hexString);
 
   // Handle the special case where the string is "0x".
-  prefixedHexString = prefixedHexString === "0x" ? "0x0" : prefixedHexString;
+  prefixedHexString =
+    prefixedHexString === "0x" || prefixedHexString === "0X"
+      ? "0x0"
+      : prefixedHexString;
 
   const numberValue = parseInt(prefixedHexString, 16);
 
