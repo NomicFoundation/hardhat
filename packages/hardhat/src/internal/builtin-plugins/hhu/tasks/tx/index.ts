@@ -57,7 +57,7 @@ function addCallRequestArguments(builder: NewTaskDefinitionBuilder) {
     })
     .addOption({
       name: "from",
-      description: "The sender's address. Defaults to the zero address",
+      description: "The sender's address",
       type: ArgumentType.STRING_WITHOUT_DEFAULT,
       defaultValue: undefined,
     })
