@@ -54,15 +54,19 @@ export async function withConnection<T>(
   }
 }
 
-/** Sends a request whose result is a hex quantity, and returns it as a bigint. */
+/**
+ * Sends a request whose result is a hex quantity, and returns it as a bigint.
+ * `options` are `withConnection`'s.
+ */
 export async function requestQuantity(
   hre: UtilsHardhatRuntimeEnvironment,
-  method: string,
-  params?: unknown[],
+  { method, params }: { method: string; params?: unknown[] },
+  options: { readOnly?: boolean } = {},
 ): Promise<bigint> {
   const result = await withConnection(
     hre,
     async (connection) => await connection.provider.request({ method, params }),
+    options,
   );
 
   assertHardhatInvariant(
