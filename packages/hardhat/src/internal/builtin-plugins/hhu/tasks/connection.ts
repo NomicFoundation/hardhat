@@ -55,14 +55,14 @@ export async function withConnection<T>(
 }
 
 /**
- * Sends a request whose result is a hex quantity, and returns it as a bigint.
- * `options` are `withConnection`'s.
+ * Sends a request whose result is a hex quantity, and returns it as a decimal
+ * string. `options` are `withConnection`'s.
  */
 export async function requestQuantity(
   hre: UtilsHardhatRuntimeEnvironment,
   { method, params }: { method: string; params?: unknown[] },
   options: { readOnly?: boolean } = {},
-): Promise<bigint> {
+): Promise<string> {
   const result = await withConnection(
     hre,
     async (connection) => await connection.provider.request({ method, params }),
@@ -74,5 +74,5 @@ export async function requestQuantity(
     `${method} should return a string`,
   );
 
-  return hexStringToBigInt(result);
+  return hexStringToBigInt(result).toString();
 }
