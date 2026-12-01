@@ -27,6 +27,8 @@ const txCallAction: NewUtilsTaskActionFunction<CallRequestArguments> = async (
     hre,
     async (connection) =>
       await connection.provider.request({ method: "eth_call", params }),
+    // Read-only: the sender is --from, so the network's accounts are never resolved
+    { readOnly: true },
   );
 
   assertHardhatInvariant(

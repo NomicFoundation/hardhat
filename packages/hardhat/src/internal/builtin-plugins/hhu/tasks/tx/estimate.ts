@@ -17,6 +17,8 @@ const txEstimateAction: NewUtilsTaskActionFunction<
     hre,
     async (connection) =>
       await connection.provider.request({ method: "eth_estimateGas", params }),
+    // Read-only: the sender is --from, so the network's accounts are never resolved
+    { readOnly: true },
   );
 
   assertHardhatInvariant(
