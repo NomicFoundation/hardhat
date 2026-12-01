@@ -29,11 +29,21 @@ describe("hhu utils fetch tasks", () => {
   before(async () => {
     hre = await createHardhatRuntimeEnvironment({});
 
-    // Each connection is a fresh chain, so the contract is redeployed
+    // Each connection is a fresh chain, so the contract is redeployed. The task
+    // connects read-only, without any account, so the sender is funded and
+    // impersonated first.
     const networkHooks: Partial<NetworkHooks> = {
       newConnection: async (context, next) => {
         const connection = await next(context);
 
+        await connection.provider.request({
+          method: "hardhat_setBalance",
+          params: [SENDER, "0x1bc16d674ec80000"],
+        });
+        await connection.provider.request({
+          method: "hardhat_impersonateAccount",
+          params: [SENDER],
+        });
         await connection.provider.request({
           method: "eth_sendTransaction",
           params: [{ from: SENDER, data: INIT_CODE }],

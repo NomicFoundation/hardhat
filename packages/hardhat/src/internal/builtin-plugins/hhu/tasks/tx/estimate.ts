@@ -10,9 +10,9 @@ const txEstimateAction: NewUtilsTaskActionFunction<
 > = async (taskArguments, hre) => {
   const { params } = await buildCallRequest(taskArguments);
 
-  console.log(
-    (await requestQuantity(hre, "eth_estimateGas", params)).toString(),
-  );
+  const gas = await requestQuantity(hre, { method: "eth_estimateGas", params });
+
+  console.log(gas.toString());
 };
 
 export default txEstimateAction;
