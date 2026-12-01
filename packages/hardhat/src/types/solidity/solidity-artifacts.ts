@@ -28,6 +28,10 @@ export interface SolidityBuildInfo {
    *
    * Otherwise (i.e. solc or undefined), the format is:
    *   `solc-<major>_<minor>_<patch>-<job-hash>`
+   *
+   * When the solc version is a prerelease, its prerelease follows the patch
+   * with its dots replaced by underscores, e.g.
+   * `solc-0_9_0-pre_1-<job-hash>` for `0.9.0-pre.1`.
    */
   readonly id: string;
 
