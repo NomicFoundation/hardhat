@@ -17,13 +17,13 @@ const fetchBalanceAction: NewUtilsTaskActionFunction<
     parseBlockArgument(block, "block"),
   ];
 
-  const balance = await requestQuantity(
-    hre,
-    { method: "eth_getBalance", params },
-    { readOnly: true },
+  console.log(
+    await requestQuantity(
+      hre,
+      { method: "eth_getBalance", params },
+      { readOnly: true },
+    ),
   );
-
-  console.log(balance.toString());
 };
 
 export default fetchBalanceAction;
