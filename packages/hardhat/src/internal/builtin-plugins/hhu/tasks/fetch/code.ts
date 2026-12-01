@@ -17,7 +17,13 @@ const fetchCodeAction: NewUtilsTaskActionFunction<
     parseBlockArgument(block, "block"),
   ];
 
-  console.log(await requestHex(hre, "eth_getCode", params));
+  const code = await requestHex(
+    hre,
+    { method: "eth_getCode", params },
+    { readOnly: true },
+  );
+
+  console.log(code);
 };
 
 export default fetchCodeAction;

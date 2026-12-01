@@ -30,7 +30,13 @@ const fetchStorageAction: NewUtilsTaskActionFunction<
     parseBlockArgument(block, "block"),
   ];
 
-  console.log(await requestHex(hre, "eth_getStorageAt", params));
+  const value = await requestHex(
+    hre,
+    { method: "eth_getStorageAt", params },
+    { readOnly: true },
+  );
+
+  console.log(value);
 };
 
 export default fetchStorageAction;
