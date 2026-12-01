@@ -6,7 +6,13 @@ const fetchBlockNumberAction: NewUtilsTaskActionFunction = async (
   _taskArguments,
   hre,
 ) => {
-  console.log((await requestQuantity(hre, "eth_blockNumber")).toString());
+  const blockNumber = await requestQuantity(
+    hre,
+    { method: "eth_blockNumber" },
+    { readOnly: true },
+  );
+
+  console.log(blockNumber.toString());
 };
 
 export default fetchBlockNumberAction;

@@ -19,7 +19,7 @@ const txCallAction: NewUtilsTaskActionFunction<CallRequestArguments> = async (
 ) => {
   const { params, outputs } = await buildCallRequest(taskArguments);
 
-  const result = await requestHex(hre, "eth_call", params);
+  const result = await requestHex(hre, { method: "eth_call", params });
 
   if (outputs.length === 0) {
     console.log(result);

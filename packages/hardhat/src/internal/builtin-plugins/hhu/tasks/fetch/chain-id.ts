@@ -6,7 +6,13 @@ const fetchChainIdAction: NewUtilsTaskActionFunction = async (
   _taskArguments,
   hre,
 ) => {
-  console.log((await requestQuantity(hre, "eth_chainId")).toString());
+  const chainId = await requestQuantity(
+    hre,
+    { method: "eth_chainId" },
+    { readOnly: true },
+  );
+
+  console.log(chainId.toString());
 };
 
 export default fetchChainIdAction;

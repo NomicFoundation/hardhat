@@ -56,7 +56,7 @@ describe("requestHex", () => {
     });
 
     await assertRejectsWithHardhatError(
-      requestHex(hre, "eth_getCode"),
+      requestHex(hre, { method: "eth_getCode" }),
       HardhatError.ERRORS.CORE.INTERNAL.ASSERTION_ERROR,
       { message: "eth_getCode should return a hex string" },
     );

@@ -17,9 +17,13 @@ const fetchNonceAction: NewUtilsTaskActionFunction<
     parseBlockArgument(block, "block"),
   ];
 
-  console.log(
-    (await requestQuantity(hre, "eth_getTransactionCount", params)).toString(),
+  const nonce = await requestQuantity(
+    hre,
+    { method: "eth_getTransactionCount", params },
+    { readOnly: true },
   );
+
+  console.log(nonce.toString());
 };
 
 export default fetchNonceAction;

@@ -59,15 +59,19 @@ export async function withConnection<T>(
   }
 }
 
-/** Sends a request whose result is 0x-prefixed hex, and returns it. */
+/**
+ * Sends a request whose result is 0x-prefixed hex, and returns it. `options`
+ * are `withConnection`'s.
+ */
 export async function requestHex(
   hre: UtilsHardhatRuntimeEnvironment,
-  method: string,
-  params?: unknown[],
+  { method, params }: { method: string; params?: unknown[] },
+  options: { readOnly?: boolean } = {},
 ): Promise<PrefixedHexString> {
   const result = await withConnection(
     hre,
     async (connection) => await connection.provider.request({ method, params }),
+    options,
   );
 
   assertHardhatInvariant(
@@ -80,11 +84,14 @@ export async function requestHex(
   return result;
 }
 
-/** Sends a request whose result is a hex quantity, and returns it as a bigint. */
+/**
+ * Sends a request whose result is a hex quantity, and returns it as a bigint.
+ * `options` are `withConnection`'s.
+ */
 export async function requestQuantity(
   hre: UtilsHardhatRuntimeEnvironment,
-  method: string,
-  params?: unknown[],
+  request: { method: string; params?: unknown[] },
+  options: { readOnly?: boolean } = {},
 ): Promise<bigint> {
-  return hexStringToBigInt(await requestHex(hre, method, params));
+  return hexStringToBigInt(await requestHex(hre, request, options));
 }
