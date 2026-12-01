@@ -39,6 +39,7 @@ dtolnay
 eabi
 EBADENGINE
 elif
+Emscripten
 enero
 esac
 esbuild
