@@ -20,7 +20,7 @@ export const FIRST_ARM64_MIRROR_SOLC_VERSION: SemverVersion = [0, 5, 0];
  * Determines if a solc version has an official ARM64 Linux build.
  */
 export function hasOfficialArm64Build(version: string): boolean {
-  const parsed = parseVersion(version);
+  const parsed = parseVersion(version, { allowPrerelease: true });
   if (parsed === undefined) {
     throw new HardhatError(
       HardhatError.ERRORS.CORE.SOLIDITY.INVALID_SOLC_VERSION,
@@ -35,7 +35,7 @@ export function hasOfficialArm64Build(version: string): boolean {
  * in the community mirror (versions 0.5.0–0.8.30).
  */
 export function hasArm64MirrorBuild(version: string): boolean {
-  const parsed = parseVersion(version);
+  const parsed = parseVersion(version, { allowPrerelease: true });
   if (parsed === undefined) {
     throw new HardhatError(
       HardhatError.ERRORS.CORE.SOLIDITY.INVALID_SOLC_VERSION,
@@ -125,15 +125,18 @@ const defaultEvmTargets: { [key: string]: string } = {
   "0.8.28": "cancun",
   "0.8.29": "cancun",
   "0.8.30": "prague",
+  "0.8.31-pre.1": "prague",
   "0.8.31": "osaka",
   "0.8.32": "osaka",
   "0.8.33": "osaka",
   "0.8.34": "osaka",
+  "0.8.35-pre.1": "osaka",
   "0.8.35": "osaka",
   "0.8.36": "osaka",
   "0.8.37": "osaka",
   "0.8.38": "osaka",
   "0.8.39": "osaka",
+  "0.9.0-pre.1": "osaka",
 };
 
 export function getEvmVersionFromSolcVersion(
