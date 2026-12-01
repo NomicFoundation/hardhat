@@ -102,6 +102,31 @@ describe("balancesHaveChanged", () => {
     ]);
   });
 
+  it("should account for the L1 data fee of the sender on OP chains", async () => {
+    const hre = await createHardhatRuntimeEnvironment({
+      plugins: [hardhatViem, hardhatViemAssertions],
+    });
+
+    const { viem: opViem } = await hre.network.create({ chainType: "op" });
+
+    const [bobWalletClient, aliceWalletClient] =
+      await opViem.getWalletClients();
+
+    await opViem.assertions.balancesHaveChanged(
+      bobWalletClient.sendTransaction({
+        to: aliceWalletClient.account.address,
+        value: 3333333333333333n,
+        data: "0x1234",
+      }),
+      [
+        {
+          address: bobWalletClient.account.address,
+          amount: -3333333333333333n,
+        },
+      ],
+    );
+  });
+
   it("should throw an error when the balance changes to a value different from the expected one", async () => {
     const [bobWalletClient, aliceWalletClient] = await viem.getWalletClients();
 
