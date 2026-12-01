@@ -131,6 +131,24 @@ export async function getCompiler(
   }
 }
 
+/**
+ * Extracts the long version (e.g. `0.8.30+commit.73712a01`) from the output
+ * of `solc --version`, or of solcjs' `version()`. A prerelease's long version
+ * keeps its prerelease (e.g. `0.9.0-pre.1+commit.91c99213`).
+ *
+ * @param versionOutput The version output of the compiler.
+ * @returns The long version, or `undefined` if none is found.
+ */
+export function parseSolcLongVersion(
+  versionOutput: string,
+): string | undefined {
+  const match = versionOutput.match(
+    /(?<longVersion>\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?\+commit\.\w+)/,
+  );
+
+  return match?.groups?.longVersion;
+}
+
 async function getCompilerFromPath(
   compilerVersion: string,
   compilerPath: string,
@@ -161,16 +179,14 @@ async function getCompilerFromPath(
 
   log(`Version output: ${stdout}`);
 
-  const match = stdout.match(/(?<longVersion>\d+\.\d+\.\d+\+commit\.\w+)/);
+  const longVersion = parseSolcLongVersion(stdout);
 
-  if (match === null || match.groups === undefined) {
+  if (longVersion === undefined) {
     throw new HardhatError(
       HardhatError.ERRORS.CORE.SOLIDITY.PARSING_VERSION_STRING_FAILED,
       { versionString: stdout, compilerPath },
     );
   }
-
-  const { longVersion } = match.groups;
 
   log(`Long version: ${longVersion}`);
 

@@ -10,6 +10,7 @@ import { assertRejectsWithHardhatError } from "@nomicfoundation/hardhat-test-uti
 
 import { CompilationJobImplementation } from "../../../../../src/internal/builtin-plugins/solidity/build-system/compilation-job.js";
 import { DependencyGraphImplementation } from "../../../../../src/internal/builtin-plugins/solidity/build-system/dependency-graph.js";
+import { BUILD_INFO_FORMAT } from "../../../../../src/internal/builtin-plugins/solidity-test/edr-artifacts.js";
 import { HookManagerImplementation } from "../../../../../src/internal/core/hook-manager.js";
 import {
   ResolvedFileType,
@@ -546,6 +547,37 @@ describe("CompilationJobImplementation", () => {
         );
         const buildId = await job.getBuildId();
         assert.match(buildId, /^solc-\d+_\d+_\d+-solx-[0-9a-f]+$/);
+      });
+
+      it("should use the format solc-<version>-<prerelease>-<hash> for a solc prerelease", async () => {
+        const job = new CompilationJobImplementation(
+          dependencyGraph,
+          { ...solcConfig, version: "0.9.0-pre.1" },
+          "0.9.0-pre.1+commit.91c99213",
+          hooks,
+        );
+        const buildId = await job.getBuildId();
+        assert.match(buildId, /^solc-0_9_0-pre_1-[0-9a-f]+$/);
+      });
+
+      it("should produce a build ID that BUILD_INFO_FORMAT reads, for a solc prerelease", async () => {
+        const job = new CompilationJobImplementation(
+          dependencyGraph,
+          { ...solcConfig, version: "0.9.0-pre.1" },
+          "0.9.0-pre.1+commit.91c99213",
+          hooks,
+        );
+        const match = BUILD_INFO_FORMAT.exec(await job.getBuildId());
+
+        assert.ok(
+          match !== null && match.groups !== undefined,
+          "BUILD_INFO_FORMAT should match the build ID",
+        );
+        assert.equal(
+          `${match.groups.major}.${match.groups.minor}.${match.groups.patch}`,
+          "0.9.0",
+        );
+        assert.equal(match.groups.prerelease, "pre_1");
       });
 
       it("should include the compiler type in the hash preimage for non-solc types", async () => {

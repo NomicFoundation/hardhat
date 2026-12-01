@@ -23,6 +23,7 @@ import {
   downloadSolcCompilers,
   getCompiler,
   hasNativeBuildForPlatform,
+  parseSolcLongVersion,
 } from "../../../../../../src/internal/builtin-plugins/solidity/build-system/compiler/index.js";
 import {
   hasArm64MirrorBuild,
@@ -286,6 +287,45 @@ contract A {}
           output.errors.length > 0,
           "Errors should contain some errors",
         );
+      });
+    });
+
+    describe("parseSolcLongVersion", function () {
+      it("parses the version output of a native release", () => {
+        assert.equal(
+          parseSolcLongVersion(
+            "solc, the solidity compiler commandline interface\nVersion: 0.8.30+commit.73712a01.Linux.g++\n",
+          ),
+          "0.8.30+commit.73712a01",
+        );
+      });
+
+      it("parses the version output of a solcjs release", () => {
+        assert.equal(
+          parseSolcLongVersion("0.8.30+commit.73712a01.Emscripten.clang"),
+          "0.8.30+commit.73712a01",
+        );
+      });
+
+      it("parses the version output of a native prerelease", () => {
+        assert.equal(
+          parseSolcLongVersion(
+            "solc, the solidity compiler commandline interface\nVersion: 0.9.0-pre.1+commit.91c99213.Linux.g++\n",
+          ),
+          "0.9.0-pre.1+commit.91c99213",
+        );
+      });
+
+      it("parses the version output of a solcjs prerelease", () => {
+        assert.equal(
+          parseSolcLongVersion("0.9.0-pre.1+commit.91c99213.Emscripten.clang"),
+          "0.9.0-pre.1+commit.91c99213",
+        );
+      });
+
+      it("returns undefined when there is no long version", () => {
+        assert.equal(parseSolcLongVersion("Version: 0.8.30"), undefined);
+        assert.equal(parseSolcLongVersion(""), undefined);
       });
     });
 
