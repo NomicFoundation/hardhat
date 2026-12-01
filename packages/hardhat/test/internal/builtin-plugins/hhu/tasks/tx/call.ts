@@ -176,7 +176,10 @@ describe("hhu utils tx call task", () => {
   it("runs the call on the --block tag, number or hash", async () => {
     const signature = "f()(uint256)";
 
-    const connection = await hre.network.create();
+    // Read-only like the task, as the genesis block depends on the accounts
+    const connection = await hre.network.create({
+      override: { accounts: [] },
+    });
     const genesis = await connection.provider.request({
       method: "eth_getBlockByNumber",
       params: ["0x0", false],
