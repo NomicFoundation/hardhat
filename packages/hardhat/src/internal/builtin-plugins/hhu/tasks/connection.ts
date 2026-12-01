@@ -85,13 +85,13 @@ export async function requestHex(
 }
 
 /**
- * Sends a request whose result is a hex quantity, and returns it as a bigint.
- * `options` are `withConnection`'s.
+ * Sends a request whose result is a hex quantity, and returns it as a decimal
+ * string. `options` are `withConnection`'s.
  */
 export async function requestQuantity(
   hre: UtilsHardhatRuntimeEnvironment,
   request: { method: string; params?: unknown[] },
   options: { readOnly?: boolean } = {},
-): Promise<bigint> {
-  return hexStringToBigInt(await requestHex(hre, request, options));
+): Promise<string> {
+  return hexStringToBigInt(await requestHex(hre, request, options)).toString();
 }
