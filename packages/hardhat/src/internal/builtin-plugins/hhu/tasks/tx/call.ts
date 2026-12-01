@@ -19,7 +19,12 @@ const txCallAction: NewUtilsTaskActionFunction<CallRequestArguments> = async (
 ) => {
   const { params, outputs } = await buildCallRequest(taskArguments);
 
-  const result = await requestHex(hre, { method: "eth_call", params });
+  const result = await requestHex(
+    hre,
+    { method: "eth_call", params },
+    // Read-only: the sender is --from, so the network's accounts are never resolved
+    { readOnly: true },
+  );
 
   if (outputs.length === 0) {
     console.log(result);
