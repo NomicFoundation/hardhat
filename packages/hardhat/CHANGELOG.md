@@ -1,5 +1,16 @@
 # hardhat
 
+## 3.24.0
+
+### Minor Changes
+
+- [#8887](https://github.com/NomicFoundation/hardhat/pull/8887) [`8df3b12`](https://github.com/NomicFoundation/hardhat/commit/8df3b12e634f2238fa08e49264082af0c013ac8e) Thanks [@Amxx](https://github.com/Amxx)! - Added support for solc prereleases (e.g. `0.9.0-pre.1`). A prerelease is only used when its full version is set explicitly in the Solidity config, and is matched against version pragmas the same way solc does: as lower than the release it precedes.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.3.0
+
 ## 3.23.0
 
 ### Minor Changes
