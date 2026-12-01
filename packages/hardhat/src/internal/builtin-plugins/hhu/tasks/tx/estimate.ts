@@ -10,7 +10,12 @@ const txEstimateAction: NewUtilsTaskActionFunction<
 > = async (taskArguments, hre) => {
   const { params } = await buildCallRequest(taskArguments);
 
-  const gas = await requestQuantity(hre, { method: "eth_estimateGas", params });
+  const gas = await requestQuantity(
+    hre,
+    { method: "eth_estimateGas", params },
+    // Read-only: the sender is --from, so the network's accounts are never resolved
+    { readOnly: true },
+  );
 
   console.log(gas.toString());
 };
