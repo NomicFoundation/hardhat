@@ -6,13 +6,9 @@ const fetchGasPriceAction: NewUtilsTaskActionFunction = async (
   _taskArguments,
   hre,
 ) => {
-  const gasPrice = await requestQuantity(
-    hre,
-    { method: "eth_gasPrice" },
-    { readOnly: true },
+  console.log(
+    await requestQuantity(hre, { method: "eth_gasPrice" }, { readOnly: true }),
   );
-
-  console.log(gasPrice.toString());
 };
 
 export default fetchGasPriceAction;
