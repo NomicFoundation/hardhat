@@ -1,5 +1,14 @@
 # @nomicfoundation/hardhat-errors
 
+## 3.1.6
+
+### Patch Changes
+
+- [#8888](https://github.com/NomicFoundation/hardhat/pull/8888) [`2be926e`](https://github.com/NomicFoundation/hardhat/commit/2be926eb52b65daa870bdff23ed9e81b1c158805) Thanks [@yash251](https://github.com/yash251)! - Made the `HHE15` invalid config error explain that every task, including `keystore`, requires a valid `hardhat.config.ts` file ([#7122](https://github.com/NomicFoundation/hardhat/issues/7122)).
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.3.0
+
 ## 3.1.5
 
 ### Patch Changes
