@@ -1,12 +1,17 @@
 import type { NetworkConnection } from "../../../../types/network.js";
 import type { UtilsHardhatRuntimeEnvironment } from "../types.js";
+import type { PrefixedHexString } from "@nomicfoundation/hardhat-utils/hex";
 
 import {
   HardhatError,
   assertHardhatInvariant,
 } from "@nomicfoundation/hardhat-errors";
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
-import { hexStringToBigInt } from "@nomicfoundation/hardhat-utils/hex";
+import {
+  hexStringToBigInt,
+  isHexString,
+  isPrefixedHexString,
+} from "@nomicfoundation/hardhat-utils/hex";
 
 import { ProviderError } from "../../network-manager/provider-errors.js";
 
@@ -55,14 +60,14 @@ export async function withConnection<T>(
 }
 
 /**
- * Sends a request whose result is a hex quantity, and returns it as a decimal
- * string. `options` are `withConnection`'s.
+ * Sends a request whose result is 0x-prefixed hex, and returns it. `options`
+ * are `withConnection`'s.
  */
-export async function requestQuantity(
+export async function requestHex(
   hre: UtilsHardhatRuntimeEnvironment,
   { method, params }: { method: string; params?: unknown[] },
   options: { readOnly?: boolean } = {},
-): Promise<string> {
+): Promise<PrefixedHexString> {
   const result = await withConnection(
     hre,
     async (connection) => await connection.provider.request({ method, params }),
@@ -70,9 +75,23 @@ export async function requestQuantity(
   );
 
   assertHardhatInvariant(
-    typeof result === "string",
-    `${method} should return a string`,
+    typeof result === "string" &&
+      isPrefixedHexString(result) &&
+      isHexString(result),
+    `${method} should return a hex string`,
   );
 
-  return hexStringToBigInt(result).toString();
+  return result;
+}
+
+/**
+ * Sends a request whose result is a hex quantity, and returns it as a decimal
+ * string. `options` are `withConnection`'s.
+ */
+export async function requestQuantity(
+  hre: UtilsHardhatRuntimeEnvironment,
+  request: { method: string; params?: unknown[] },
+  options: { readOnly?: boolean } = {},
+): Promise<string> {
+  return hexStringToBigInt(await requestHex(hre, request, options)).toString();
 }
