@@ -1,9 +1,5 @@
-import { exec as execCb } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
-
-const exec = promisify(execCb);
 
 const changesetDir = ".changeset";
 
@@ -23,13 +19,11 @@ export async function readAllNewChangsets() {
     const changesetContent = await readFile(changesetFilePath, "utf-8");
 
     const { content, frontMatter } = parseFrontMatter(changesetContent);
-    const commitHash = await getAddingCommit(changesetFilePath);
 
     changesets.push({
       frontMatter,
       content,
       path: changesetFilePath,
-      commitHash,
     });
   }
 
@@ -59,15 +53,4 @@ export function extractDocsUrlsFromFrontMatter(frontMatter: null | string) {
     if (match !== null) urls.push(match[1]);
   }
   return urls;
-}
-
-async function getAddingCommit(filePath: string) {
-  try {
-    const { stdout } = await exec(
-      `git log --diff-filter=A --follow --format=%h -- "${filePath}"`,
-    );
-    return stdout.trim() || null;
-  } catch {
-    return null;
-  }
 }
