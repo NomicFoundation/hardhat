@@ -21,7 +21,7 @@ import { ProviderError } from "../../network-manager/provider-errors.js";
  *
  * A read-only connection to an http network drops its accounts, so they are
  * never resolved: a keystore-backed private key would prompt for the password.
- * An in-process network keeps them, as they also fund its genesis.
+ * An in-process network keeps them, as they fund the default accounts.
  */
 export async function withConnection<T>(
   hre: UtilsHardhatRuntimeEnvironment,
