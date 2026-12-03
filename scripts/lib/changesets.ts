@@ -64,7 +64,7 @@ export function extractDocsUrlsFromFrontMatter(frontMatter: null | string) {
 async function getAddingCommit(filePath: string) {
   try {
     const { stdout } = await exec(
-      `git log --diff-filter=A --follow --format=%h -- "${filePath}"`,
+      `git log --diff-filter=A --format=%h -- "${filePath}"`,
     );
     return stdout.trim() || null;
   } catch {
