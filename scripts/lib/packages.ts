@@ -36,5 +36,10 @@ export async function getLatestPackageVersionFromNpm(name) {
 export async function isPackageReleasedToNpm(name, version) {
   const url = `https://registry.npmjs.org/${name}/${version}`;
   const response = await fetch(url);
-  return response.status === 200;
+  if (response.status === 200) return true;
+  if (response.status === 404) return false;
+
+  throw new Error(
+    `Failed to fetch ${url}: ${response.status} ${response.statusText}`,
+  );
 }
