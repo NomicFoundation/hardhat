@@ -14,7 +14,7 @@ import {
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
 import { sleep } from "@nomicfoundation/hardhat-utils/lang";
 import { createHardhatRuntimeEnvironment } from "hardhat/hre";
-import { getAddress, parseEther } from "viem";
+import { getAddress, parseEther, zeroAddress } from "viem";
 
 import HardhatViem from "../src/index.js";
 
@@ -27,8 +27,49 @@ describe("contracts", () => {
     before(async () => {
       hre = await createHardhatRuntimeEnvironment({
         plugins: [HardhatViem],
+        networks: {
+          edrOptimism: {
+            type: "edr-simulated",
+            chainType: "op",
+          },
+        },
       });
       await hre.tasks.getTask("build").run({});
+    });
+
+    describe("OP Stack contract helpers", () => {
+      for (const helper of [
+        "deployContract",
+        "sendDeploymentTransaction",
+        "getContractAt",
+      ] as const) {
+        it(`should support L2 actions when ${helper} is called first`, async () => {
+          const { viem } = await hre.network.create({
+            network: "edrOptimism",
+            chainType: "op",
+          });
+
+          if (helper === "getContractAt") {
+            await viem.getContractAt("WithoutConstructorArgs", zeroAddress);
+          } else {
+            await viem[helper]("WithoutConstructorArgs");
+          }
+
+          const publicClient = await viem.getPublicClient();
+          assert.ok(
+            publicClient.chain.contracts?.gasPriceOracle !== undefined,
+            "expected a gas price oracle on the OP Stack chain",
+          );
+
+          const [walletClient] = await viem.getWalletClients();
+          const gas = await publicClient.estimateL1Gas({
+            account: walletClient.account.address,
+            to: walletClient.account.address,
+            value: 1n,
+          });
+          assert.ok(gas > 0n, "expected a positive L1 gas estimate");
+        });
+      }
     });
 
     describe("deployContract", () => {
