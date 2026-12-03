@@ -26,8 +26,9 @@ describe("hhu utils fetch tasks", () => {
     hre = await createHardhatRuntimeEnvironment({});
 
     // Each connection is a fresh chain, so the transfer is resent. Its value,
-    // 10^18 + 1 wei, is beyond 2^53. The task connects read-only, without any
-    // account, so the sender is funded and impersonated first.
+    // 10^18 + 1 wei, is beyond 2^53. The hook also runs on the connection the
+    // task first opens without accounts, so the sender is funded and
+    // impersonated.
     const networkHooks: Partial<NetworkHooks> = {
       newConnection: async (context, next) => {
         const connection = await next(context);

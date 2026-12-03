@@ -19,17 +19,18 @@ import { ProviderError } from "../../network-manager/provider-errors.js";
  * Creates a connection to the selected network, runs `fn` with it, and closes
  * it afterwards, even if `fn` throws.
  *
- * A read-only connection drops the network's accounts, so they are never
- * resolved: a keystore-backed private key would prompt for the password.
+ * A read-only connection to an http network drops its accounts, so they are
+ * never resolved: a keystore-backed private key would prompt for the password.
+ * An in-process network keeps them, as they also fund its genesis.
  */
 export async function withConnection<T>(
   hre: UtilsHardhatRuntimeEnvironment,
   fn: (connection: NetworkConnection) => Promise<T>,
   { readOnly = false }: { readOnly?: boolean } = {},
 ): Promise<T> {
-  const connection = await hre.network.create(
-    readOnly ? { override: { accounts: [] } } : undefined,
-  );
+  const connection = readOnly
+    ? await createReadOnlyConnection(hre)
+    : await hre.network.create();
 
   try {
     return await fn(connection);
@@ -57,6 +58,24 @@ export async function withConnection<T>(
   } finally {
     await connection.close();
   }
+}
+
+async function createReadOnlyConnection(
+  hre: UtilsHardhatRuntimeEnvironment,
+): Promise<NetworkConnection> {
+  // We drop accounts for http networks to avoid triggering keystore prompts.
+  const connection = await hre.network.create({ override: { accounts: [] } });
+
+  if (connection.networkConfig.type === "http") {
+    return connection;
+  }
+
+  // Within hhu we don't know the type without creating it, if it is
+  // an EDR connection, we recreate with the full set of accounts
+  // to allow default eth values to be set.
+  await connection.close();
+
+  return await hre.network.create();
 }
 
 /**
