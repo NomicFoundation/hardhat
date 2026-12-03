@@ -213,9 +213,13 @@ subtask(TASK_COMPILE_VYPER_RUN_BINARY)
   );
 
 subtask(TASK_COMPILE_VYPER)
+  .addFlag("force")
   .addParam("quiet", undefined, undefined, types.boolean)
   .setAction(
-    async ({ quiet }: { quiet: boolean }, { artifacts, config, run }) => {
+    async (
+      { force, quiet }: { force: boolean; quiet: boolean },
+      { artifacts, config, run }
+    ) => {
       const { VyperFilesCache, getVyperFilesCachePath } =
         await import("./cache");
       const { Parser } = await import("./parser");
@@ -292,7 +296,7 @@ subtask(TASK_COMPILE_VYPER)
           }
         );
 
-        if (!hasChanged) continue;
+        if (!force && !hasChanged) continue;
 
         if (versionGroups[maxSatisfyingVersion] === undefined) {
           versionGroups[maxSatisfyingVersion] = {
