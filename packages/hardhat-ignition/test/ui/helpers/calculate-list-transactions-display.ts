@@ -76,4 +76,29 @@ Transaction 1:
 
     assert.equal(result, expected);
   });
+
+  it("should not add a double slash to explorer urls that end with a slash", async () => {
+    const txHash =
+      "0x65c7c0850d014fe44aced2249b3b3523c3a29e5e40b6388b6d84b28c0345b9e1";
+
+    for (const browserUrl of [
+      "https://basescan.org/",
+      "https://basescan.org",
+    ]) {
+      const result = await calculateListTransactionsDisplay("1", [
+        {
+          status: TransactionStatus.SUCCESS,
+          type: "DEPLOYMENT_EXECUTION_STATE",
+          txHash,
+          from: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          browserUrl,
+        },
+      ]);
+
+      assert.ok(
+        result.includes(`\x1b]8;;https://basescan.org/tx/${txHash}\x1b\\`),
+        `Unexpected transaction link for ${browserUrl}: ${result}`,
+      );
+    }
+  });
 });
