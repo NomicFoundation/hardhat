@@ -6,6 +6,11 @@ struct TestStruct {
   uint b;
 }
 
+struct AddressStruct {
+  address a;
+  uint b;
+}
+
 contract Revert {
   //
   // Custom errors
@@ -17,6 +22,8 @@ contract Revert {
   error CustomErrorWithArray(uint[]);
   error CustomErrorWithStruct(TestStruct);
   error CustomErrorWithAddress(address);
+  error CustomErrorWithAddressArray(address[]);
+  error CustomErrorWithAddressStruct(AddressStruct);
 
   function alwaysRevert() external pure {
     revert("Intentional revert for testing purposes");
@@ -61,6 +68,18 @@ contract Revert {
 
   function revertWithCustomErrorWithAddress(address a) external pure {
     revert CustomErrorWithAddress(a);
+  }
+
+  function revertWithCustomErrorWithAddressArray(
+    address[] memory a
+  ) external pure {
+    revert CustomErrorWithAddressArray(a);
+  }
+
+  function revertWithCustomErrorWithAddressStruct(
+    AddressStruct memory s
+  ) external pure {
+    revert CustomErrorWithAddressStruct(s);
   }
 }
 
