@@ -104,6 +104,22 @@ describe("listTransactions", () => {
     assert.deepEqual(result, expected);
   });
 
+  it("should return the block explorer url of a Base Sepolia deployment", async () => {
+    const deploymentDir = path.join(
+      __dirname,
+      "mocks",
+      "listTransactions",
+      "base-sepolia",
+    );
+
+    const artifactResolver = setupMockArtifactResolver();
+
+    const result = await listTransactions(deploymentDir, artifactResolver);
+
+    assert.equal(result.length, 1);
+    assert.equal(result[0].browserUrl, "https://sepolia.basescan.org");
+  });
+
   it("should throw an error if the deployment is not initialized", async () => {
     const artifactResolver = setupMockArtifactResolver();
 
