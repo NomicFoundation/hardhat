@@ -11,6 +11,11 @@ import {
   assertThrowsHardhatError,
   useEphemeralFixtureProject,
 } from "@nomicfoundation/hardhat-test-utils";
+import {
+  bytesToHexString,
+  getUnprefixedHexString,
+} from "@nomicfoundation/hardhat-utils/hex";
+import { encode } from "cbor2";
 import { createHardhatRuntimeEnvironment } from "hardhat/hre";
 
 import { ETHERSCAN_API_URL } from "../src/internal/etherscan.js";
@@ -62,6 +67,55 @@ describe("verification", () => {
         );
 
         assert.ok(result, "Verification should return true");
+      });
+
+      it("should verify a contract compiled without CBOR metadata", async () => {
+        const localHre = await createHardhatRuntimeEnvironment({
+          ...hardhatUserConfig,
+          paths: {
+            artifacts: "artifacts-no-metadata",
+            cache: "cache-no-metadata",
+          },
+          solidity: {
+            profiles: {
+              default: { version: "0.8.33" },
+              production: {
+                version: "0.8.33",
+                settings: { metadata: { appendCBOR: false } },
+              },
+            },
+          },
+        });
+        await localHre.tasks.getTask("build").run({
+          defaultBuildProfile: "production",
+        });
+        const { provider } = await localHre.network.create();
+        const address = await deployContract(
+          "Counter",
+          [],
+          {},
+          localHre,
+          provider,
+        );
+
+        const result = await verifyContract(
+          { address },
+          localHre,
+          () => {},
+          testDispatcher.dispatcher,
+          provider,
+        );
+
+        assert.ok(result, "Verification should return true");
+        const sourceCode = etherscanMock.verifyRequestBody?.get("sourceCode");
+        assert.ok(
+          typeof sourceCode === "string",
+          "Verification should submit the Solidity compiler input",
+        );
+        assert.equal(
+          JSON.parse(sourceCode).settings.metadata.appendCBOR,
+          false,
+        );
       });
 
       it("should verify a contract with constructor arguments", async () => {
@@ -272,6 +326,67 @@ describe("verification", () => {
         );
 
         assert.ok(result, "Verification should return true after the retry");
+      });
+    });
+
+    describe("deployed solc version", () => {
+      useEphemeralFixtureProject("integration");
+      const etherscanApiUrl = new URL(ETHERSCAN_API_URL).origin;
+      const testDispatcher = initializeTestDispatcher({
+        url: etherscanApiUrl,
+      });
+
+      let hre: HardhatRuntimeEnvironment;
+      before(async () => {
+        const hardhatUserConfig =
+          // eslint-disable-next-line import/no-relative-packages -- allowed in test
+          (await import("./fixture-projects/integration/hardhat.config.js"))
+            .default;
+        hre = await createHardhatRuntimeEnvironment(hardhatUserConfig);
+      });
+
+      it("should throw when the deployed contract was compiled with a prerelease compiler that isn't configured", async () => {
+        const { provider } = await hre.network.create();
+        const address = "0x000000000000000000000000000000000000c0de";
+        // Prerelease compilers store their full version string in `solc`.
+        const metadataSection = getUnprefixedHexString(
+          bytesToHexString(
+            encode({
+              ipfs: new Uint8Array(34),
+              solc: "0.8.35-pre.1+commit.a99b6d8c",
+            }),
+          ),
+        );
+        const metadataLength = (metadataSection.length / 2)
+          .toString(16)
+          .padStart(4, "0");
+        await provider.request({
+          method: "hardhat_setCode",
+          params: [
+            address,
+            `0x6080604052600080fdfe${metadataSection}${metadataLength}`,
+          ],
+        });
+
+        // Only the "already verified" lookup is mocked: the version check
+        // must fail before anything is submitted.
+        mockEtherscanVerificationFlow(testDispatcher.interceptable, []);
+
+        await assertRejectsWithHardhatError(
+          verifyContract(
+            { address },
+            hre,
+            () => {},
+            testDispatcher.dispatcher,
+            provider,
+          ),
+          HardhatError.ERRORS.HARDHAT_VERIFY.GENERAL.SOLC_VERSION_MISMATCH,
+          {
+            configuredSolcVersionSummary: "versions are: 0.8.28, 0.8.33",
+            deployedSolcVersion: "0.8.35-pre.1",
+            networkName: "default",
+          },
+        );
       });
     });
 
