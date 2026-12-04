@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.11
+
+### Patch Changes
+
+- [#8907](https://github.com/NomicFoundation/hardhat/pull/8907) [`89e4bc7`](https://github.com/NomicFoundation/hardhat/commit/89e4bc7f2707553837314a4aeb5fb3c4da138184) Thanks [@cryptokvc](https://github.com/cryptokvc)! - Fixed `ignition transactions` showing no block explorer link for Base Sepolia deployments, and producing a `//tx/` link for explorer URLs that end with a slash (e.g. Base, OP Mainnet).
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.1.10
 
 ### Patch Changes

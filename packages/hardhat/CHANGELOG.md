@@ -1,5 +1,19 @@
 # hardhat
 
+## 3.25.0
+
+### Minor Changes
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`9a00d13`](https://github.com/NomicFoundation/hardhat/commit/9a00d1339bea0d82a77a381f1132e0df11cc9bc1) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added the `hhu` binary and the `hardhat utils` tasks, a set of small command-line utilities for ABI encoding, hashing, hex conversion, constants, and network queries. `hhu <namespace> <command>` is the same as `npx hardhat utils <namespace> <command>`. Projects or plugins that define their own `utils` task, or a global option named like a `utils` option or argument (such as `block` or `from`), need to rename it.
+
+### Patch Changes
+
+- [#8904](https://github.com/NomicFoundation/hardhat/pull/8904) [`87b091b`](https://github.com/NomicFoundation/hardhat/commit/87b091b5a7320cbe8c157e96b305f7e5b3c2a7b8) Thanks [@kanej](https://github.com/kanej)! - Widened the pragma of `hardhat/console.sol` to `<0.10.0`, so it can be imported from projects compiling with Solidity 0.9.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.24.0
 
 ### Minor Changes

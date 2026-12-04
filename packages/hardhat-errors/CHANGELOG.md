@@ -1,5 +1,16 @@
 # @nomicfoundation/hardhat-errors
 
+## 3.2.0
+
+### Minor Changes
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`9a00d13`](https://github.com/NomicFoundation/hardhat/commit/9a00d1339bea0d82a77a381f1132e0df11cc9bc1) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added the `HHE729` error, thrown when a JSON-RPC request made by a Hardhat util fails.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+
 ## 3.1.6
 
 ### Patch Changes

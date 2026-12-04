@@ -1,5 +1,15 @@
 # @nomicfoundation/hardhat-viem
 
+## 3.1.1
+
+### Patch Changes
+
+- [#8889](https://github.com/NomicFoundation/hardhat/pull/8889) [`de5e7e9`](https://github.com/NomicFoundation/hardhat/commit/de5e7e9570bc442bf1f32c2897bf38023a6ed1d7) Thanks [@banjourforet](https://github.com/banjourforet)! - Fixed `estimateL1Gas()` failing after a contract helper was called first on a simulated OP Stack network.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.1.0
 
 ### Minor Changes
