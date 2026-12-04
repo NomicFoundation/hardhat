@@ -119,6 +119,7 @@ export class ContractInformationResolver {
       );
       const versionDetails = {
         exact: `the Solidity version ${formattedSolcVersion}`,
+        prerelease: `the Solidity version ${formattedSolcVersion}`,
         between: `a Solidity version in the range ${formattedSolcVersion}`,
         unknown: "an unknown Solidity version",
       }[deployedBytecode.solcVersion.type];

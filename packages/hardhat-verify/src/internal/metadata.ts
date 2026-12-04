@@ -12,13 +12,24 @@ const log = createDebug("hardhat:verify:metadata");
 export const METADATA_LENGTH_FIELD_SIZE = 2;
 
 /**
+ * Matches the `solc` metadata field of a prerelease compiler, which is its full
+ * version string (e.g. `0.9.0-pre.1+commit.91c99213`), capturing the version
+ * without the build suffix.
+ */
+const PRERELEASE_SOLC_REGEX =
+  /^(\d+\.\d+\.\d+-[0-9A-Za-z.-]+)(?:\+[0-9A-Za-z.-]+)?$/;
+
+/**
  * The Solidity compiler version inferred from a contract's bytecode metadata.
  * Solidity introduced metadata in v0.4.7 and the version field in v0.5.9.
+ * Prerelease compilers are identified by their full version (e.g.
+ * `0.9.0-pre.1`), as they are distinct from the release they precede.
  * Bytecode without metadata may also come from a modern compiler with CBOR
  * metadata disabled.
  */
 export type InferredSolcVersion =
   | { type: "exact"; version: SemverVersion }
+  | { type: "prerelease"; version: string }
   | { type: "between"; min: SemverVersion; max: SemverVersion }
   | { type: "unknown" };
 
@@ -91,9 +102,12 @@ function inferSolcVersion(
     return { type: "exact", version: [major, minor, patch] };
   }
 
-  // Pre-release compilers store their full version as a string.
-  if (typeof solc === "string" && /^\d+\.\d+\.\d+-/.test(solc)) {
-    return { type: "unknown" };
+  // Prerelease compilers store their full version as a string.
+  if (typeof solc === "string") {
+    const match = PRERELEASE_SOLC_REGEX.exec(solc);
+    if (match !== null) {
+      return { type: "prerelease", version: match[1] };
+    }
   }
 
   // Solidity 0.4.7 through 0.5.8 stored a Swarm hash without a version.
@@ -113,6 +127,8 @@ export function formatInferredSolcVersion(v: InferredSolcVersion): string {
   switch (v.type) {
     case "exact":
       return formatTuple(v.version);
+    case "prerelease":
+      return v.version;
     case "between":
       return `${formatTuple(v.min)} - ${formatTuple(v.max)}`;
     case "unknown":

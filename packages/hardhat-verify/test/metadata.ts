@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  bytesToHexString,
+  getUnprefixedHexString,
+} from "@nomicfoundation/hardhat-utils/hex";
+import { encode } from "cbor2";
+
+import {
   formatInferredSolcVersion,
+  METADATA_LENGTH_FIELD_SIZE,
   parseBytecodeMetadata,
 } from "../src/internal/metadata.js";
 
@@ -23,6 +30,33 @@ describe("metadata", () => {
       assert.deepEqual(parseBytecodeMetadata(solc0819Bytecode).solcVersion, {
         type: "exact",
         version: [0, 8, 19],
+      });
+    });
+
+    it("should return the full version of a prerelease compiler", () => {
+      const executableSection =
+        "6080604052348015600f57600080fd5b50603f80601d6000396000f3fe6080604052600080fdfe";
+      // Prerelease compilers store their full version string in `solc`.
+      const bytecode = withMetadata(executableSection, {
+        ipfs: new Uint8Array(34),
+        solc: "0.8.35-pre.1+commit.a99b6d8c",
+      });
+
+      assert.deepEqual(parseBytecodeMetadata(`0x${bytecode}`), {
+        executableSection,
+        solcVersion: { type: "prerelease", version: "0.8.35-pre.1" },
+      });
+    });
+
+    it("should not recognize a solc string that isn't a prerelease version", () => {
+      const bytecode = withMetadata("6000", {
+        ipfs: new Uint8Array(34),
+        solc: "solx:0.1.8;solc:0.8.34",
+      });
+
+      assert.deepEqual(parseBytecodeMetadata(`0x${bytecode}`), {
+        executableSection: bytecode,
+        solcVersion: { type: "unknown" },
       });
     });
 
@@ -75,6 +109,16 @@ describe("metadata", () => {
       );
     });
 
+    it("should format a prerelease with its full version", () => {
+      assert.equal(
+        formatInferredSolcVersion({
+          type: "prerelease",
+          version: "0.8.35-pre.1",
+        }),
+        "0.8.35-pre.1",
+      );
+    });
+
     it("should format an unknown version", () => {
       assert.equal(formatInferredSolcVersion({ type: "unknown" }), "unknown");
     });
@@ -91,3 +135,17 @@ describe("metadata", () => {
     });
   });
 });
+
+function withMetadata(
+  executableSection: string,
+  metadata: Record<string, unknown>,
+): string {
+  const metadataSection = getUnprefixedHexString(
+    bytesToHexString(encode(metadata)),
+  );
+  const metadataLength = (metadataSection.length / 2)
+    .toString(16)
+    .padStart(METADATA_LENGTH_FIELD_SIZE * 2, "0");
+
+  return executableSection + metadataSection + metadataLength;
+}

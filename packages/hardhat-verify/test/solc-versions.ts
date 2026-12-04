@@ -235,6 +235,28 @@ describe("solc-versions", () => {
       });
     });
 
+    describe("prerelease", () => {
+      it("should not match the release a prerelease precedes", () => {
+        assert.deepEqual(
+          filterVersionsByInferred(["0.8.35", "0.8.34"], {
+            type: "prerelease",
+            version: "0.8.35-pre.1",
+          }),
+          [],
+        );
+      });
+
+      it("should keep only the exact prerelease version", () => {
+        assert.deepEqual(
+          filterVersionsByInferred(["0.8.35-pre.1", "0.8.35"], {
+            type: "prerelease",
+            version: "0.8.35-pre.1",
+          }),
+          ["0.8.35-pre.1"],
+        );
+      });
+    });
+
     describe("unknown", () => {
       it("should keep all configured versions", () => {
         assert.deepEqual(
