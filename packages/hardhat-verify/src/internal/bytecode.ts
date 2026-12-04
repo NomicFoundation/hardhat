@@ -20,6 +20,7 @@ export class Bytecode {
     public readonly bytecode: string,
     public readonly solcVersion: InferredSolcVersion,
     public readonly executableSection: string,
+    public readonly hasMetadata: boolean,
   ) {}
 
   public static async getDeployedContractBytecode(
@@ -47,15 +48,21 @@ export class Bytecode {
       );
     }
 
-    const { solcVersion, executableSection } =
+    const { solcVersion, executableSection, hasMetadata } =
       parseBytecodeMetadata(deployedBytecode);
-    return new Bytecode(deployedBytecode, solcVersion, executableSection);
+    return new Bytecode(
+      deployedBytecode,
+      solcVersion,
+      executableSection,
+      hasMetadata,
+    );
   }
 
   /**
    * Compares the executable sections of the deployed and compiled bytecode,
-   * ignoring differences in metadata, library link references, immutable
-   * variables, and call protection placeholders.
+   * ignoring differences in metadata contents, library link references,
+   * immutable variables, and call protection placeholders. Both bytecodes must
+   * either have Solidity CBOR metadata or lack it.
    *
    * This is necessary because deployed bytecode contains dynamically inserted
    * values (e.g. actual library addresses), while the compiler output contains
@@ -70,8 +77,17 @@ export class Bytecode {
    * equivalent, `false` otherwise.
    */
   public compare(compilerOutputBytecode: CompilerOutputBytecode): boolean {
-    const { executableSection: unlinkedExecutableSection } =
-      parseBytecodeMetadata(compilerOutputBytecode.object);
+    const {
+      executableSection: unlinkedExecutableSection,
+      hasMetadata: unlinkedHasMetadata,
+    } = parseBytecodeMetadata(compilerOutputBytecode.object);
+
+    // The compiler either appends CBOR metadata or it doesn't (see
+    // `metadata.appendCBOR`), so a build with one setting can't have produced
+    // bytecode deployed with the other, even if their executable sections match.
+    if (this.hasMetadata !== unlinkedHasMetadata) {
+      return false;
+    }
 
     // If the lengths differ, the bytecodes cannot match, so we can return early
     if (this.executableSection.length !== unlinkedExecutableSection.length) {

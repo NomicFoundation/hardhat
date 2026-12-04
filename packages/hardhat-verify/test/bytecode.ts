@@ -60,6 +60,7 @@ describe("bytecode", () => {
         });
         assert.equal(deployedBytecode.bytecode, bytecode);
         assert.equal(deployedBytecode.executableSection, executableSection);
+        assert.equal(deployedBytecode.hasMetadata, true);
       });
 
       it("should throw if the bytecode is empty", async () => {
@@ -155,6 +156,52 @@ describe("bytecode", () => {
         );
 
         assert.equal(deployedBytecode.compare(output), true);
+      });
+
+      it("should return false when only the compiled bytecode has metadata", async () => {
+        const executableSection = "deadbeefcafebabe"; // dummy bytecode
+        const metadataSection = getUnprefixedHexString(
+          bytesToHexString(encode({ solc: new Uint8Array([0, 8, 33]) })),
+        );
+
+        // e.g. deployed with `appendCBOR: false`, but built locally with it
+        const provider = new MockEthereumProvider({
+          eth_getCode: getPrefixedHexString(executableSection),
+        });
+        const deployedBytecode = await Bytecode.getDeployedContractBytecode(
+          provider,
+          address,
+          networkName,
+        );
+
+        const output = buildCompilerOutputBytecode(
+          buildBytecode(executableSection, metadataSection),
+        );
+
+        assert.equal(deployedBytecode.compare(output), false);
+        assert.equal(deployedBytecode.hasMetadata, false);
+      });
+
+      it("should return false when only the deployed bytecode has metadata", async () => {
+        const executableSection = "deadbeefcafebabe"; // dummy bytecode
+        const metadataSection = getUnprefixedHexString(
+          bytesToHexString(encode({ solc: new Uint8Array([0, 8, 33]) })),
+        );
+
+        const provider = new MockEthereumProvider({
+          eth_getCode: getPrefixedHexString(
+            buildBytecode(executableSection, metadataSection),
+          ),
+        });
+        const deployedBytecode = await Bytecode.getDeployedContractBytecode(
+          provider,
+          address,
+          networkName,
+        );
+
+        const output = buildCompilerOutputBytecode(executableSection);
+
+        assert.equal(deployedBytecode.compare(output), false);
       });
 
       it("should return false when executable sections do not match", async () => {

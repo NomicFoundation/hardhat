@@ -36,6 +36,8 @@ export type InferredSolcVersion =
 interface ParsedBytecode {
   executableSection: string;
   solcVersion: InferredSolcVersion;
+  /** Whether the bytecode ends with a recognized Solidity CBOR section. */
+  hasMetadata: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export function parseBytecodeMetadata(bytecode: string): ParsedBytecode {
     decodeSolcMetadata(rawBytecode) ?? {
       executableSection: rawBytecode,
       solcVersion: { type: "unknown" },
+      hasMetadata: false,
     }
   );
 }
@@ -90,6 +93,7 @@ function decodeSolcMetadata(bytecode: string): ParsedBytecode | undefined {
   return {
     executableSection: bytecode.slice(0, metadataStart),
     solcVersion,
+    hasMetadata: true,
   };
 }
 

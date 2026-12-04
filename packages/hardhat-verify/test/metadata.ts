@@ -45,6 +45,7 @@ describe("metadata", () => {
       assert.deepEqual(parseBytecodeMetadata(`0x${bytecode}`), {
         executableSection,
         solcVersion: { type: "prerelease", version: "0.8.35-pre.1" },
+        hasMetadata: true,
       });
     });
 
@@ -57,6 +58,7 @@ describe("metadata", () => {
       assert.deepEqual(parseBytecodeMetadata(`0x${bytecode}`), {
         executableSection: bytecode,
         solcVersion: { type: "unknown" },
+        hasMetadata: false,
       });
     });
 
@@ -73,6 +75,7 @@ describe("metadata", () => {
         assert.deepEqual(parseBytecodeMetadata(`0x${bytecode}`), {
           executableSection: bytecode,
           solcVersion: { type: "unknown" },
+          hasMetadata: false,
         });
       }
     });
