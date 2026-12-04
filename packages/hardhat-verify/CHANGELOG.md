@@ -1,5 +1,15 @@
 # @nomicfoundation/hardhat-verify
 
+## 3.1.6
+
+### Patch Changes
+
+- [#8882](https://github.com/NomicFoundation/hardhat/pull/8882) [`93fd56c`](https://github.com/NomicFoundation/hardhat/commit/93fd56c84b9501495d84f07535650df228467f0c) Thanks [@pqhyl07](https://github.com/pqhyl07)! - Fixed verification of contracts compiled with Solidity's `metadata.appendCBOR` setting disabled.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.1.5
 
 ### Patch Changes
