@@ -255,7 +255,7 @@ const signer = await ethers.getSigner("0x1234...abcd");
 
 ### `getImpersonatedSigner`
 
-Like [`getSigner`](#getSigner), but it impersonates the given address, allowing you to use it even if you don't have its private key.
+Like [`getSigner`](#getsigner), but it impersonates the given address, allowing you to use it even if you don't have its private key.
 
 ```ts
 function getImpersonatedSigner(address: string): Promise<ethers.Signer>;
