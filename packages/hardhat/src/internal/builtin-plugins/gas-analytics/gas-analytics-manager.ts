@@ -4,7 +4,6 @@ import type {
   GasAnalyticsManager,
   GasMeasurement,
   GasStatsJson,
-  GasStatsJsonEntry,
 } from "./types.js";
 import type { TableItem } from "@nomicfoundation/hardhat-utils/format";
 
@@ -344,12 +343,8 @@ export class GasAnalyticsManagerImplementation implements GasAnalyticsManager {
         });
       }
 
-      // Sort functions by removing trailing ) and comparing alphabetically.
-      // This ensures that overloaded functions with fewer params come first
-      // (e.g., foo(uint256) comes before foo(uint256,uint256)). In other
-      // scenarios, removing the trailing ) has no effect on the order.
-      const sortedFunctions = [...contractGasStats.functions.entries()].sort(
-        ([a], [b]) => a.split(")")[0].localeCompare(b.split(")")[0]),
+      const sortedFunctions = getSortedFunctionEntries(
+        contractGasStats.functions,
       );
 
       for (const [functionDisplayName, gasStats] of sortedFunctions) {
@@ -417,18 +412,10 @@ export class GasAnalyticsManagerImplementation implements GasAnalyticsManager {
       const deployment: DeploymentGasStatsJsonEntry | null =
         stats.deployment !== undefined ? { ...stats.deployment } : null;
 
-      let functions: Record<string, GasStatsJsonEntry> | null = null;
-      if (stats.functions.size > 0) {
-        functions = {};
-        // Sort functions by removing trailing ) and comparing alphabetically.
-        // This ensures that overloaded functions with fewer params come first
-        // (e.g., foo(uint256) comes before foo(uint256,uint256)). In other
-        // scenarios, removing the trailing ) has no effect on the order.
-        const sortedFunctions = [...stats.functions.entries()].sort(
-          ([a], [b]) => a.split(")")[0].localeCompare(b.split(")")[0]),
-        );
-        functions = Object.fromEntries(sortedFunctions);
-      }
+      const functions =
+        stats.functions.size > 0
+          ? Object.fromEntries(getSortedFunctionEntries(stats.functions))
+          : null;
 
       contracts[displayKey] = {
         sourceName,
@@ -441,6 +428,16 @@ export class GasAnalyticsManagerImplementation implements GasAnalyticsManager {
 
     return { contracts };
   }
+}
+
+function getSortedFunctionEntries(
+  functions: ContractGasStats["functions"],
+): Array<[string, GasStats]> {
+  // Ignore the outer closing parenthesis so that an overload comes before
+  // another with the same leading parameters followed by additional ones.
+  return [...functions.entries()].sort(([a], [b]) =>
+    a.replace(/\)$/, "").localeCompare(b.replace(/\)$/, "")),
+  );
 }
 
 function getSortedContractEntries(
