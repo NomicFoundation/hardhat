@@ -484,7 +484,7 @@ Please add the property "type" with the value "module" in your package.json to e
       GLOBAL_OPTION_ALREADY_DEFINED: {
         number: 14,
         messageTemplate:
-          'Plugin "{plugin}"" is trying to define the global option "{globalOption}" but it is already defined by plugin "{definedByPlugin}"',
+          'Plugin "{plugin}" is trying to define the global option "{globalOption}" but it is already defined by plugin "{definedByPlugin}"',
         websiteTitle: "Global option already defined",
         websiteDescription:
           "The global option is already defined by another plugin. Please ensure that global options are uniquely named to avoid conflicts.",
