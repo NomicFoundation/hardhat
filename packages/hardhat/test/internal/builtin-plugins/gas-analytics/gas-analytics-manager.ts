@@ -1578,6 +1578,57 @@ describe("gas-analytics-manager", () => {
       });
     });
 
+    describe("tuple overload sorting", () => {
+      const shortSignature = "foo((uint256))";
+      const longSignature = "foo((uint256),address)";
+
+      function createManagerWithTupleOverloads() {
+        const manager = new GasAnalyticsManagerImplementation(tmp.path);
+        for (const functionSig of [longSignature, shortSignature]) {
+          manager.addGasMeasurement({
+            type: "function",
+            contractFqn: "project/contracts/TestContract.sol:TestContract",
+            functionSig,
+            gas: 25000,
+            proxyChain: [],
+          });
+        }
+        return manager;
+      }
+
+      it("should sort tuple overloads in the terminal gas report", () => {
+        const manager = createManagerWithTupleOverloads();
+        const report = manager._generateGasStatsReport(
+          manager._calculateGasStats(),
+        );
+
+        const shortIndex = report.indexOf(shortSignature);
+        assert.ok(
+          shortIndex !== -1 && shortIndex < report.indexOf(longSignature),
+          report,
+        );
+      });
+
+      it("should sort tuple overloads in the JSON gas report", () => {
+        const manager = createManagerWithTupleOverloads();
+        const report = manager._generateGasStatsJson(
+          manager._calculateGasStats(),
+        );
+        const functions =
+          report.contracts["contracts/TestContract.sol:TestContract"]
+            ?.functions;
+
+        assert.ok(
+          functions !== undefined && functions !== null,
+          "expected function gas stats for TestContract",
+        );
+        assert.deepEqual(Object.keys(functions), [
+          shortSignature,
+          longSignature,
+        ]);
+      });
+    });
+
     describe("writeGasStatsJson", () => {
       afterEach(async () => {
         await emptyDir(tmp.path);

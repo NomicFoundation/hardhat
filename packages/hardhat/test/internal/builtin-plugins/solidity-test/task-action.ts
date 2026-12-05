@@ -1,7 +1,9 @@
+import type { GasStatsJson } from "../../../../src/internal/builtin-plugins/gas-analytics/types.js";
 import type { HardhatRuntimeEnvironment } from "../../../../src/types/hre.js";
 import type { SuiteResult, TestResult } from "@nomicfoundation/edr";
 
 import assert from "node:assert/strict";
+import path from "node:path";
 import { after, before, describe, it, mock } from "node:test";
 import { stripVTControlCharacters } from "node:util";
 
@@ -10,8 +12,10 @@ import {
   assertRejectsWithHardhatError,
   createEnvChanges,
   createTestEnvManager,
+  createTmpDir,
   useFixtureProject,
 } from "@nomicfoundation/hardhat-test-utils";
+import { readJsonFile } from "@nomicfoundation/hardhat-utils/fs";
 
 import { overrideTask } from "../../../../src/config.js";
 import { createHardhatRuntimeEnvironment } from "../../../../src/internal/hre-initialization.js";
@@ -192,6 +196,40 @@ describe("solidity-test/task-action", function () {
           .SELECTED_FILES_ARE_NOT_SOLIDITY_TESTS,
         { files: "- ./test/not-in-test-path.t.sol" },
       );
+    });
+  });
+
+  describe("gas stats", () => {
+    const tmp = createTmpDir("solidity-gas-stats", "test");
+
+    it("should sort Solidity struct overloads in the JSON gas report", async () => {
+      const gasStatsJson = path.join(tmp.path, "gas-stats.json");
+      const hreWithGasStats = await createHardhatRuntimeEnvironment(
+        {
+          ...hardhatConfig,
+          paths: { tests: { solidity: "test/contracts/gas-stats" } },
+        },
+        { gasStatsJson },
+      );
+
+      const result = await hreWithGasStats.tasks
+        .getTask(["test"])
+        .run({ noCompile: true });
+      assert.equal(result.success, true);
+
+      const report = await readJsonFile<GasStatsJson>(gasStatsJson);
+      const functions =
+        report.contracts[
+          "test/contracts/gas-stats/TupleOverloads.t.sol:TupleOverloads"
+        ]?.functions;
+      assert.ok(
+        functions !== undefined && functions !== null,
+        "expected function gas stats for TupleOverloads",
+      );
+      assert.deepEqual(Object.keys(functions), [
+        "foo((uint256))",
+        "foo((uint256),address)",
+      ]);
     });
   });
 
