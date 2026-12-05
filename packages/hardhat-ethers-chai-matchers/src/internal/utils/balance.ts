@@ -3,6 +3,7 @@ import type { Addressable } from "ethers";
 
 import { toBigInt } from "@nomicfoundation/hardhat-utils/bigint";
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
+import { isObject } from "@nomicfoundation/hardhat-utils/lang";
 import { assert as chaiAssert } from "chai";
 
 import { getAddressOf } from "./account.js";
@@ -48,4 +49,29 @@ export async function getBalances(
       return toBigInt(result);
     }),
   );
+}
+
+/**
+ * OP Stack chains also charge the sender an L1 data fee, which isn't included
+ * in `gasUsed * gasPrice`. ethers doesn't parse it, so we read it from the raw
+ * receipt.
+ */
+export async function getL1Fee(
+  ethers: HardhatEthers,
+  txHash: string,
+): Promise<bigint> {
+  const receipt: unknown = await ethers.provider.send(
+    "eth_getTransactionReceipt",
+    [txHash],
+  );
+
+  if (
+    isObject(receipt) &&
+    "l1Fee" in receipt &&
+    typeof receipt.l1Fee === "string"
+  ) {
+    return toBigInt(receipt.l1Fee);
+  }
+
+  return 0n;
 }

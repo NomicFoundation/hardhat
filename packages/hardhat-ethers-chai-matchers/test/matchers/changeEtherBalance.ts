@@ -10,11 +10,13 @@ import path from "node:path";
 import { before, beforeEach, describe, it } from "node:test";
 import util from "node:util";
 
+import hardhatEthersPlugin from "@nomicfoundation/hardhat-ethers";
 import {
   assertThrows,
   useEphemeralFixtureProject,
 } from "@nomicfoundation/hardhat-test-utils";
 import { expect, AssertionError } from "chai";
+import { createHardhatRuntimeEnvironment } from "hardhat/hre";
 
 import { addChaiMatchers } from "../../src/internal/add-chai-matchers.js";
 import { initEnvironment } from "../helpers/helpers.js";
@@ -25,6 +27,24 @@ describe("INTEGRATION: changeEtherBalance matcher", { timeout: 60000 }, () => {
   describe("with the in-process hardhat network", () => {
     useEphemeralFixtureProject("hardhat-project");
     runTests();
+  });
+
+  describe("with an op chain", () => {
+    it("should not count the L1 data fee of the sender by default", async () => {
+      const hre = await createHardhatRuntimeEnvironment({
+        plugins: [hardhatEthersPlugin],
+      });
+      const { ethers } = await hre.network.create({ chainType: "op" });
+      const [sender, receiver] = await ethers.getSigners();
+
+      await expect(() =>
+        sender.sendTransaction({
+          to: receiver.address,
+          value: 200,
+          data: "0x1234",
+        }),
+      ).to.changeEtherBalance(ethers, sender, -200);
+    });
   });
 
   function runTests() {
