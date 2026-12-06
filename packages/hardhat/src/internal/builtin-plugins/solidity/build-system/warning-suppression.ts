@@ -111,11 +111,12 @@ export function shouldSuppressWarning(
       "/",
     );
 
-    // Extract file path from error message.
-    // Format: "Warning: message\n  --> path/to/file.sol:line:column:"
-    const pathMatches = errorMessage.match(/-->\s+([^\s:]+\.sol)/);
+    // The diagnostic location line may omit the line and column numbers.
+    const pathMatches = errorMessage.match(
+      /^[ \t]*-->[ \t]+([^\r\n]+?\.sol)(?::\d+:\d+:?)?[ \t]*$/m,
+    );
     if (pathMatches !== null) {
-      return pathMatches[1].includes(relativeTestPath);
+      return path.normalize(pathMatches[1]).includes(relativeTestPath);
     }
   }
 

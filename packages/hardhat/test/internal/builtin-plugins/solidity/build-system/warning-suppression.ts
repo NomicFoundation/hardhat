@@ -109,15 +109,12 @@ describe("shouldSuppressWarning", () => {
           path: path.join("test", "contracts", "utils", "Helper.sol"),
         },
         {
+          name: "from filenames containing spaces",
+          path: path.join("test", "contracts", "Test Helper.sol"),
+        },
+        {
           name: "with absolute paths",
-          path: path.join(
-            "home",
-            "user",
-            "project",
-            "test",
-            "contracts",
-            "Example.sol",
-          ),
+          path: path.resolve(SOLIDITY_TESTS_PATH, "Example.sol"),
         },
       ];
 

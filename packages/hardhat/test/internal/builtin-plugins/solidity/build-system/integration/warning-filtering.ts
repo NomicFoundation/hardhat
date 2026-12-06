@@ -156,6 +156,34 @@ describe("build system - warning filtering", function () {
     });
   }
 
+  it("should filter SPDX and pragma warnings from a Solidity test directory containing spaces", async (t) => {
+    const consoleWarnMock = t.mock.method(console, "warn", noop);
+
+    await using project = await useTestProjectTemplate({
+      name: "warnings-in-paths-with-spaces",
+      version: "1.0.0",
+      files: {
+        "test/solidity fixtures/Helper.sol": "contract Helper {}",
+        "contracts/regular fixtures/Counter.sol": "contract Counter {}",
+      },
+    });
+
+    const hre = await project.getHRE({
+      ...solidity0833Config,
+      paths: { tests: { solidity: "test/solidity fixtures" } },
+    });
+
+    await hre.tasks.getTask("build").run({ force: true });
+
+    for (const warning of [SPDX_WARNING, PRAGMA_WARNING]) {
+      const messages = consoleWarnMock.mock.calls
+        .map((call) => String(call.arguments[0]))
+        .filter((message) => message.includes(warning));
+      assert.equal(messages.length, 1);
+      assert.match(messages[0], /Counter\.sol/);
+    }
+  });
+
   // Exercises the HRE wiring that forwards `globalOptions.coverage` into the
   // build system, so a regression that drops or mistypes that wiring is caught
   // end-to-end (rather than only by the direct unit tests on
