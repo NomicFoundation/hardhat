@@ -186,6 +186,18 @@ describe("Vyper plugin", function () {
 
         assert.equal(stats1.mtimeMs, stats2.mtimeMs);
       });
+
+      it("should re-compile an unchanged contract when forced", async function () {
+        await this.env.run(TASK_COMPILE);
+
+        const artifact = path.join("artifacts", "contracts", "A.vy", "A.json");
+        const previousTime = new Date("2000-01-01T00:00:00Z");
+        fs.utimesSync(artifact, previousTime, previousTime);
+
+        await this.env.run(TASK_COMPILE, { force: true });
+
+        assert.isAbove(fs.statSync(artifact).mtimeMs, previousTime.getTime());
+      });
     });
 
     describe("caching mechanism with vyper settings", function () {
