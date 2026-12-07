@@ -226,7 +226,7 @@ function checkToken(token: unknown, method: string) {
     isObject(token.interface) &&
     "getFunction" in token.interface &&
     typeof token.interface.getFunction === "function" &&
-    token.interface.getFunction("balanceOf") === null
+    token.interface.getFunction("balanceOf(address)") === null
   ) {
     chaiAssert.fail("The given contract instance is not an ERC20 token");
   }
