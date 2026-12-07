@@ -9,7 +9,11 @@ import { toBigInt } from "ethers/utils";
 import { CHANGE_ETHER_BALANCE_MATCHER } from "../constants.js";
 import { getAddressOf } from "../utils/account.js";
 import { assertIsNotNull, checkTransactionResponse } from "../utils/asserts.js";
-import { getBalances, type BalanceChangeOptions } from "../utils/balance.js";
+import {
+  getBalances,
+  getL1Fee,
+  type BalanceChangeOptions,
+} from "../utils/balance.js";
 import { buildAssert } from "../utils/build-assert.js";
 import { preventAsyncMatcherChaining } from "../utils/prevent-chaining.js";
 
@@ -121,7 +125,7 @@ export async function getBalanceChange(
   if (options?.includeFee !== true && address === txResponse.from) {
     const gasPrice = txReceipt.gasPrice;
     const gasUsed = txReceipt.gasUsed;
-    const txFee = gasPrice * gasUsed;
+    const txFee = gasPrice * gasUsed + (await getL1Fee(ethers, txReceipt.hash));
 
     return balanceAfter + txFee - balanceBefore;
   } else {
