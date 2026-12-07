@@ -16,7 +16,7 @@ import {
 export async function getHelpString(
   task: Task,
   globalOptionDefinitions: GlobalOptionDefinitions,
-  { command = "hardhat" }: { command?: "hardhat" | "hhu" } = {},
+  { command = "hardhat" }: { command?: "hardhat" | "hat" } = {},
 ): Promise<string> {
   const { options, positionalArguments } = parseOptions(task);
 

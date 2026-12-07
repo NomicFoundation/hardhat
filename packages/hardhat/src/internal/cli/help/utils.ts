@@ -172,7 +172,7 @@ export function getUsageString(
   task: Task,
   options: ReturnType<typeof parseOptions>["options"],
   positionalArguments: ReturnType<typeof parseOptions>["positionalArguments"],
-  { command = "hardhat" }: { command?: "hardhat" | "hhu" } = {},
+  { command = "hardhat" }: { command?: "hardhat" | "hat" } = {},
 ): string {
   let output = `Usage: ${command} [GLOBAL OPTIONS] ${task.id.join(" ")}`;
 

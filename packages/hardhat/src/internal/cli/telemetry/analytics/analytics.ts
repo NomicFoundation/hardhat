@@ -54,7 +54,7 @@ export async function sendTelemetryConfigAnalytics(
 
 export async function sendTaskAnalytics(
   taskId: string[],
-  command: "hardhat" | "hhu",
+  command: "hardhat" | "hat",
 ): Promise<boolean> {
   const taskAnalyticsEvent: AnalyticsEvent = {
     name: "task",

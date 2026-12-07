@@ -14,7 +14,7 @@ import {
 export async function getGlobalHelpString(
   rootTasks: Map<string, Task>,
   globalOptionDefinitions: GlobalOptionDefinitions,
-  { command = "hardhat" }: { command?: "hardhat" | "hhu" } = {},
+  { command = "hardhat" }: { command?: "hardhat" | "hat" } = {},
 ): Promise<string> {
   const version = await getHardhatVersion();
 

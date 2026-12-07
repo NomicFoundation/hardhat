@@ -123,7 +123,7 @@ describe("analytics", () => {
     });
 
     it("should create the correct payload for the task analytics", async () => {
-      const wasSent = await sendTaskAnalytics(["task", "subtask"], "hhu");
+      const wasSent = await sendTaskAnalytics(["task", "subtask"], "hat");
 
       await checkIfSubprocessWasExecuted(RESULT_FILE_PATH);
 
@@ -149,7 +149,7 @@ describe("analytics", () => {
         "params should have a task field",
       );
       assert.equal(result.events[0].params.task, "task, subtask");
-      assert.equal(result.events[0].params.command, "hhu");
+      assert.equal(result.events[0].params.command, "hat");
     });
 
     it("should create the correct payload for the init analytics", async () => {
