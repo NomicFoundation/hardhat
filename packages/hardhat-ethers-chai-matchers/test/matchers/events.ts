@@ -326,6 +326,12 @@ describe(".to.emit (contract events)", { timeout: 60000 }, () => {
             .withArgs(str1.bytes);
         });
 
+        it("should match the argument when it's given as a Uint8Array", async () => {
+          await expect(contract.emitBytes(str1.bytes))
+            .to.emit(contract, "WithBytesArg")
+            .withArgs(toUtf8Bytes(str1.str));
+        });
+
         it("should fail when the input argument doesn't match the event argument", async () => {
           await expect(
             expect(contract.emitBytes(str2.bytes))
@@ -343,6 +349,23 @@ describe(".to.emit (contract events)", { timeout: 60000 }, () => {
           await expect(contract.emitIndexedBytes(str1.bytes))
             .to.emit(contract, "WithIndexedBytesArg")
             .withArgs(str1.str);
+        });
+
+        it("should match the argument when it's given as a Uint8Array", async () => {
+          await expect(contract.emitIndexedBytes(str1.bytes))
+            .to.emit(contract, "WithIndexedBytesArg")
+            .withArgs(toUtf8Bytes(str1.str));
+        });
+
+        it("should fail when the Uint8Array doesn't match the event argument", async () => {
+          await expect(
+            expect(contract.emitIndexedBytes(str2.bytes))
+              .to.emit(contract, "WithIndexedBytesArg")
+              .withArgs(toUtf8Bytes(str1.str)),
+          ).to.be.eventually.rejectedWith(
+            AssertionError,
+            `Error in "WithIndexedBytesArg" event: Error in the 1st argument assertion: The actual value was an indexed and hashed value of the event argument. The expected value provided to the assertion was hashed to produce ${str1.hash}. The actual hash and the expected hash ${str2.hash} did not match: expected '${str2.abbrev}' to equal '${str1.abbrev}'`,
+          );
         });
 
         it("should fail when the input argument doesn't match the event argument", async () => {
