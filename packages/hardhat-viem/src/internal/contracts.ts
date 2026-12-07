@@ -29,6 +29,7 @@ export async function deployContract<
   ContractName extends StringWithArtifactContractNamesAutocompletion,
 >(
   provider: EthereumProvider,
+  chainType: string,
   artifactManager: ArtifactManager,
   chainDescriptors: ChainDescriptorsConfig,
   networkName: string,
@@ -63,9 +64,14 @@ export async function deployContract<
 
   const [publicClient, walletClient, { abi, bytecode }] = await Promise.all([
     client?.public ??
-      getPublicClient(provider, "l1", chainDescriptors, networkName),
+      getPublicClient(provider, chainType, chainDescriptors, networkName),
     client?.wallet ??
-      getDefaultWalletClient(provider, "l1", chainDescriptors, networkName),
+      getDefaultWalletClient(
+        provider,
+        chainType,
+        chainDescriptors,
+        networkName,
+      ),
     getContractAbiAndBytecode(artifactManager, contractName, libraries),
   ]);
 
@@ -124,6 +130,7 @@ export async function sendDeploymentTransaction<
   ContractName extends StringWithArtifactContractNamesAutocompletion,
 >(
   provider: EthereumProvider,
+  chainType: string,
   artifactManager: ArtifactManager,
   chainDescriptors: ChainDescriptorsConfig,
   networkName: string,
@@ -141,9 +148,14 @@ export async function sendDeploymentTransaction<
   } = sendDeploymentTransactionConfig;
   const [publicClient, walletClient, { abi, bytecode }] = await Promise.all([
     client?.public ??
-      getPublicClient(provider, "l1", chainDescriptors, networkName),
+      getPublicClient(provider, chainType, chainDescriptors, networkName),
     client?.wallet ??
-      getDefaultWalletClient(provider, "l1", chainDescriptors, networkName),
+      getDefaultWalletClient(
+        provider,
+        chainType,
+        chainDescriptors,
+        networkName,
+      ),
     getContractAbiAndBytecode(artifactManager, contractName, libraries),
   ]);
 
@@ -193,6 +205,7 @@ export async function getContractAt<
   ContractName extends StringWithArtifactContractNamesAutocompletion,
 >(
   provider: EthereumProvider,
+  chainType: string,
   artifactManager: ArtifactManager,
   chainDescriptors: ChainDescriptorsConfig,
   networkName: string,
@@ -202,9 +215,14 @@ export async function getContractAt<
 ): Promise<ContractReturnType<ContractName>> {
   const [publicClient, walletClient, artifact] = await Promise.all([
     getContractAtConfig.client?.public ??
-      getPublicClient(provider, "l1", chainDescriptors, networkName),
+      getPublicClient(provider, chainType, chainDescriptors, networkName),
     getContractAtConfig.client?.wallet ??
-      getDefaultWalletClient(provider, "l1", chainDescriptors, networkName),
+      getDefaultWalletClient(
+        provider,
+        chainType,
+        chainDescriptors,
+        networkName,
+      ),
     artifactManager.readArtifact(contractName),
   ]);
 

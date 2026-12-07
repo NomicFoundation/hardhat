@@ -6,16 +6,9 @@ import {
   assertHardhatInvariant,
   HardhatError,
 } from "@nomicfoundation/hardhat-errors";
-import {
-  getUnprefixedHexString,
-  hexStringToBytes,
-} from "@nomicfoundation/hardhat-utils/hex";
+import { getUnprefixedHexString } from "@nomicfoundation/hardhat-utils/hex";
 
-import {
-  getMetadataSectionBytesLength,
-  inferSolcVersion,
-  METADATA_LENGTH_FIELD_SIZE,
-} from "./metadata.js";
+import { parseBytecodeMetadata } from "./metadata.js";
 
 interface ByteOffset {
   start: number;
@@ -27,19 +20,8 @@ export class Bytecode {
     public readonly bytecode: string,
     public readonly solcVersion: InferredSolcVersion,
     public readonly executableSection: string,
+    public readonly hasMetadata: boolean,
   ) {}
-
-  static async #parse(bytecode: string): Promise<Bytecode> {
-    const bytecodeBytes = hexStringToBytes(bytecode);
-
-    const solcVersion = await inferSolcVersion(bytecodeBytes);
-    const executableSection = bytecode.slice(
-      0,
-      bytecode.length - getMetadataSectionBytesLength(bytecodeBytes) * 2,
-    );
-
-    return new Bytecode(bytecode, solcVersion, executableSection);
-  }
 
   public static async getDeployedContractBytecode(
     provider: EthereumProvider,
@@ -66,17 +48,21 @@ export class Bytecode {
       );
     }
 
-    return await Bytecode.#parse(deployedBytecode);
-  }
-
-  public hasVersionRange(): boolean {
-    return this.solcVersion.type !== "exact";
+    const { solcVersion, executableSection, hasMetadata } =
+      parseBytecodeMetadata(deployedBytecode);
+    return new Bytecode(
+      deployedBytecode,
+      solcVersion,
+      executableSection,
+      hasMetadata,
+    );
   }
 
   /**
    * Compares the executable sections of the deployed and compiled bytecode,
-   * ignoring differences in metadata, library link references, immutable
-   * variables, and call protection placeholders.
+   * ignoring differences in metadata contents, library link references,
+   * immutable variables, and call protection placeholders. Both bytecodes must
+   * either have Solidity CBOR metadata or lack it.
    *
    * This is necessary because deployed bytecode contains dynamically inserted
    * values (e.g. actual library addresses), while the compiler output contains
@@ -91,9 +77,17 @@ export class Bytecode {
    * equivalent, `false` otherwise.
    */
   public compare(compilerOutputBytecode: CompilerOutputBytecode): boolean {
-    const unlinkedExecutableSection = inferExecutableSection(
-      compilerOutputBytecode.object,
-    );
+    const {
+      executableSection: unlinkedExecutableSection,
+      hasMetadata: unlinkedHasMetadata,
+    } = parseBytecodeMetadata(compilerOutputBytecode.object);
+
+    // The compiler either appends CBOR metadata or it doesn't (see
+    // `metadata.appendCBOR`), so a build with one setting can't have produced
+    // bytecode deployed with the other, even if their executable sections match.
+    if (this.hasMetadata !== unlinkedHasMetadata) {
+      return false;
+    }
 
     // If the lengths differ, the bytecodes cannot match, so we can return early
     if (this.executableSection.length !== unlinkedExecutableSection.length) {
@@ -112,47 +106,6 @@ export class Bytecode {
 
     return normalizedBytecode === normalizedUnlinkedBytecode;
   }
-}
-
-/**
- * Extracts the executable portion of a contract's bytecode without
- * decoding it.
- *
- * Solidity appends metadata to the end of the bytecode. This metadata
- * includes a two-byte field indicating its total length. This function
- * removes that metadata segment and returns only the executable code.
- *
- * This approach avoids decoding issues that can occur if the bytecode
- * includes linker placeholders or non-hex characters.
- *
- * @param bytecode The full contract bytecode as a hex string
- * (with or without `0x` prefix).
- * @returns The hex string of the executable code, excluding metadata.
- */
-export function inferExecutableSection(bytecode: string): string {
-  const rawBytecode = getUnprefixedHexString(bytecode);
-
-  // Read the last 2 bytes (4 hex chars) that encode the length of
-  // the metadata section.
-  const metadataLengthBytes = hexStringToBytes(
-    rawBytecode.slice(-METADATA_LENGTH_FIELD_SIZE * 2),
-  );
-
-  // If the bytecode is too short to contain a metadata length field,
-  // return the entire bytecode.
-  if (metadataLengthBytes.length !== METADATA_LENGTH_FIELD_SIZE) {
-    return rawBytecode;
-  }
-
-  const metadataSectionLength =
-    getMetadataSectionBytesLength(metadataLengthBytes);
-
-  // invalid length (metadata + length field doesn't fit)
-  if (metadataSectionLength * 2 > rawBytecode.length) {
-    return rawBytecode;
-  }
-
-  return rawBytecode.slice(0, rawBytecode.length - metadataSectionLength * 2);
 }
 
 /**

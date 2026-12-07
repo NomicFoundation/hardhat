@@ -6,6 +6,11 @@ struct TestStruct {
   uint b;
 }
 
+struct AddressStruct {
+  address a;
+  uint b;
+}
+
 contract Events {
   event WithoutArgs();
   event WithIntArg(int i);
@@ -20,6 +25,8 @@ contract Events {
   event WithArray(uint[] a);
   event WithStruct(TestStruct a);
   event WithAddress(address a);
+  event WithAddressArray(address[] a);
+  event WithAddressStruct(AddressStruct s);
   event WithIndexedString(string indexed s);
   event WithIndexedBytes(bytes indexed b);
   event WithIndexedBytes32(bytes32 indexed b);
@@ -88,6 +95,14 @@ contract Events {
 
   function emitAddress(address a) public {
     emit WithAddress(a);
+  }
+
+  function emitAddressArray(address[] memory a) public {
+    emit WithAddressArray(a);
+  }
+
+  function emitAddressStruct(AddressStruct memory s) public {
+    emit WithAddressStruct(s);
   }
 
   function emitIndexedString(string memory s) public {

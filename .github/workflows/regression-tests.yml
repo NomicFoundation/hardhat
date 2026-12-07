@@ -145,7 +145,7 @@ jobs:
           fi
       - uses: ./.github/actions/setup-node
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
       - name: Add Rust cross-compilation target
@@ -393,7 +393,7 @@ jobs:
           hardhat --version
       - name: Install Forge
         if: startsWith(matrix.command, 'forge')
-        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: ${{ fromJSON(steps.config.outputs.repository).forge-version }}
           cache: false

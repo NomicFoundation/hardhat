@@ -14,6 +14,7 @@ blinenums
 branchify
 BRDA
 bunx
+bzzr
 cbor
 CBOR
 cbranch
@@ -39,6 +40,7 @@ dtolnay
 eabi
 EBADENGINE
 elif
+Emscripten
 enero
 esac
 esbuild
@@ -64,6 +66,7 @@ Initialisation
 interruptor
 Interruptor
 Ints
+ipfs
 journaled
 Journaled
 Jsons

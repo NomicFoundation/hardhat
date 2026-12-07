@@ -52,7 +52,7 @@ export async function balancesHaveChanged<
 
       if (address.toLowerCase() === senderAddress) {
         const senderGasFee = receipt.effectiveGasPrice * receipt.gasUsed;
-        balance = balance + senderGasFee;
+        balance = balance + senderGasFee + getL1Fee(receipt);
       }
 
       return balance;
@@ -71,4 +71,19 @@ export async function balancesHaveChanged<
       `For address "${address}", expected balance to change by ${amount} (from ${balanceBefore} to ${balanceBefore + amount}), but got a change of ${actualChange} instead.`,
     );
   });
+}
+
+/**
+ * OP Stack chains also charge the sender an L1 data fee, which isn't included
+ * in `gasUsed * effectiveGasPrice`.
+ */
+function getL1Fee(receipt: object): bigint {
+  if (
+    "l1Fee" in receipt &&
+    (typeof receipt.l1Fee === "bigint" || typeof receipt.l1Fee === "string")
+  ) {
+    return BigInt(receipt.l1Fee);
+  }
+
+  return 0n;
 }

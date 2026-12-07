@@ -453,12 +453,13 @@ You can define it using a plugin like hardhat-keystore, or set it as an environm
       },
       NOT_IN_INTERACTIVE_SHELL: {
         number: 11,
-        messageTemplate:
-          "You are trying to initialize a project but you are not in an interactive shell.",
+        messageTemplate: `You are trying to initialize a project but you are not in an interactive shell.
+
+To initialize a project without prompts, run "npx hardhat --init --templates" to list the available templates, then "npx hardhat --init --template <name>".`,
         websiteTitle: "Not inside an interactive shell",
         websiteDescription: `You are trying to initialize a project but you are not in an interactive shell.
 
-Please re-run the command inside an interactive shell.`,
+Please re-run the command inside an interactive shell, or initialize the project without prompts by choosing a template: run \`npx hardhat --init --templates\` to list the available templates, then \`npx hardhat --init --template <name>\`.`,
       },
       UNSUPPORTED_OPERATION: {
         number: 12,
@@ -490,7 +491,8 @@ Please add the property "type" with the value "module" in your package.json to e
       },
       INVALID_CONFIG: {
         number: 15,
-        messageTemplate: `Invalid config:
+        messageTemplate: `Hardhat requires a valid hardhat.config.ts file to identify and execute all tasks.
+Hardhat couldn't run because the configuration is invalid:
 {errors}`,
         websiteTitle: "Invalid config",
         websiteDescription: `The configuration you provided is invalid. Please check the documentation to learn how to configure Hardhat correctly.`,
@@ -1309,6 +1311,14 @@ This validation happens locally, so it can reject transactions that your network
 
 Please double check your transactions' parameters.`,
       },
+      JSON_RPC_REQUEST_FAILED: {
+        number: 729,
+        messageTemplate: `The JSON-RPC request failed with error code {code}: {message}`,
+        websiteTitle: "JSON-RPC request failed",
+        websiteDescription: `The network returned an error for a JSON-RPC request, like an unknown method, invalid params or a reverted call, or the request didn't get a JSON-RPC response, like with a wrong URL or API key, which Hardhat reports with error code -1.
+
+Please double check the request and your networks config.`,
+      },
     },
     SOLIDITY_TESTS: {
       BUILD_INFO_NOT_FOUND_FOR_CONTRACT: {
@@ -1757,6 +1767,18 @@ Please use the fully qualified name of the contract to disambiguate it.`,
         messageTemplate: `The import path "{importPath}" is already defined in the compilation sources`,
         websiteTitle: "Import path already defined in compilation sources",
         websiteDescription: `The import path is already defined in the compilation sources`,
+      },
+      NO_INSTRUMENTED_SOURCES: {
+        number: 1302,
+        messageTemplate: `No contracts were instrumented for coverage, so there is nothing to report.
+
+Coverage can't be used with --no-compile, as contracts are instrumented while compiling. Without --no-compile, check that your project has contracts outside its tests directory, that coverage.skipFiles doesn't exclude all of them, and that the selected test files import at least one of them.`,
+        websiteTitle: "No contracts were instrumented for coverage",
+        websiteDescription: `A test run with \`--coverage\` found no instrumented contracts to report on.
+
+Hardhat instruments your contracts for coverage while compiling them, and only keeps that information for the current run. Running the tests with \`--coverage\` and \`--no-compile\` skips that step, so there is nothing to report against.
+
+Run the tests with \`--coverage\` and without \`--no-compile\`. If you didn't use \`--no-compile\`, check that your project has contracts outside its tests directory, that \`coverage.skipFiles\` in your Hardhat config doesn't exclude all of them, and that the test files you selected import at least one of them. When you pass test files, only the contracts they import are compiled and instrumented.`,
       },
     },
     INIT: {

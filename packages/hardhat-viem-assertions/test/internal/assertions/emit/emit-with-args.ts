@@ -244,6 +244,25 @@ describe("emitWithArgs", () => {
     );
   });
 
+  it("should compare addresses nested in array and struct arguments case-insensitively", async () => {
+    const contract = await viem.deployContract("Events");
+    const checksummed = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+
+    await viem.assertions.emitWithArgs(
+      contract.write.emitAddressArray([[checksummed]]),
+      contract,
+      "WithAddressArray",
+      [[checksummed.toLowerCase()]],
+    );
+
+    await viem.assertions.emitWithArgs(
+      contract.write.emitAddressStruct([{ a: checksummed, b: 1n }]),
+      contract,
+      "WithAddressStruct",
+      [{ a: checksummed.toLowerCase(), b: 1n }],
+    );
+  });
+
   it("should throw when address arguments do not match even case-insensitively", async () => {
     const contract = await viem.deployContract("Events");
     const addr1 = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";

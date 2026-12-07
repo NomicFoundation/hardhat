@@ -74,6 +74,12 @@ export function filterVersionsByInferred(
   inferred: InferredSolcVersion,
 ): string[] {
   return versions.filter((version) => {
+    // A prerelease is a distinct compiler build, so only its exact version
+    // matches, never the release it precedes.
+    if (inferred.type === "prerelease") {
+      return version === inferred.version;
+    }
+
     const parsed = parseVersion(version);
     if (parsed === undefined) {
       return false;
@@ -81,13 +87,13 @@ export function filterVersionsByInferred(
     switch (inferred.type) {
       case "exact":
         return equals(parsed, inferred.version);
-      case "lessThan":
-        return lowerThan(parsed, inferred.bound);
       case "between":
         return (
           greaterThanOrEqual(parsed, inferred.min) &&
           lowerThanOrEqual(parsed, inferred.max)
         );
+      case "unknown":
+        return true;
     }
   });
 }

@@ -13,7 +13,11 @@ import type { Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { styleText } from "node:util";
 
-import { FsAccessPermission, CollectStackTraces } from "@nomicfoundation/edr";
+import {
+  FsAccessPermission,
+  CollectStackTraces,
+  IncludeTraces,
+} from "@nomicfoundation/edr";
 import { toBigInt } from "@nomicfoundation/hardhat-utils/bigint";
 import { hexStringToBytes } from "@nomicfoundation/hardhat-utils/hex";
 import { lt } from "semver";
@@ -42,6 +46,7 @@ interface SolidityTestConfigParams {
   hardfork?: string;
   config: SolidityTestProfileConfig;
   verbosity: number;
+  includeTraces?: IncludeTraces;
   observability?: ObservabilityConfig;
   testPattern?: string;
   excludeTestPattern?: string;
@@ -58,6 +63,7 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
   hardfork,
   config,
   verbosity,
+  includeTraces,
   observability,
   testPattern,
   excludeTestPattern,
@@ -108,7 +114,10 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
 
   const localPredeploys = getChainGenesisState(resolvedHardfork, chainType);
 
-  const includeTraces = verbosityToIncludeTraces(verbosity);
+  const resolvedIncludeTraces: IncludeTraces = Math.max(
+    verbosityToIncludeTraces(verbosity),
+    includeTraces ?? IncludeTraces.None,
+  );
 
   const blockGasLimit =
     typeof config.blockGasLimit === "number" ||
@@ -163,7 +172,7 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
     testPattern: testPattern === "" ? undefined : testPattern,
     excludeTestPattern:
       excludeTestPattern === "" ? undefined : excludeTestPattern,
-    includeTraces,
+    includeTraces: resolvedIncludeTraces,
     blockGasLimit,
     disableBlockGasLimit,
     transactionGasCap,

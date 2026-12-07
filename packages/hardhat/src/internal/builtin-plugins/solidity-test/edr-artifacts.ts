@@ -17,8 +17,14 @@ export interface EdrArtifactWithMetadata {
   buildInfoId: string;
 }
 
+/**
+ * The format of a build info id, as documented in `BuildInfo.id`. The
+ * prerelease of a solc prerelease (e.g. `pre_1` for `0.9.0-pre.1`) has its
+ * dots replaced with underscores, which is what tells it apart from a
+ * compiler type.
+ */
 export const BUILD_INFO_FORMAT: RegExp =
-  /^solc-(?<major>\d+)_(?<minor>\d+)_(?<patch>\d+)(?:-(?<compilerType>[a-zA-Z][a-zA-Z0-9-]*))?-[0-9a-fA-F]*$/;
+  /^solc-(?<major>\d+)_(?<minor>\d+)_(?<patch>\d+)(?:-(?<prerelease>[0-9A-Za-z]+(?:_[0-9A-Za-z]+)+))?(?:-(?<compilerType>[a-zA-Z][a-zA-Z0-9-]*))?-[0-9a-fA-F]*$/;
 
 /**
  * This function returns all the build infos and associated outputs.
