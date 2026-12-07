@@ -41,7 +41,6 @@ describe("INTEGRATION: changeEtherBalance matcher", { timeout: 60000 }, () => {
         sender.sendTransaction({
           to: receiver.address,
           value: 200,
-          data: "0x1234",
         }),
       ).to.changeEtherBalance(ethers, sender, -200);
     });
