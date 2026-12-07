@@ -1,5 +1,11 @@
 # @nomiclabs/hardhat-vyper
 
+## 3.1.3
+
+### Patch Changes
+
+- 73fbf67: Respect `--force` when compiling Vyper contracts.
+
 ## 3.1.2
 
 ### Patch Changes
