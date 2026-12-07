@@ -48,6 +48,8 @@ const TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY =
 const REASON_DECLARED_ONLY_IN_EXCLUDED_FILE =
   "struct is declared only in a file excluded from EIP-712 type collection";
 const REASON_REFERENCES_UNUSABLE_TYPE = "struct references unusable type:";
+const REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE =
+  "struct references a type declared in a file excluded from EIP-712 type collection:";
 const REASON_CONFLICTING_DEFINITIONS = "conflicting definitions in:";
 const REASON_REFERENCES_AMBIGUOUS_TYPE =
   "struct references ambiguously-named type:";
@@ -342,7 +344,7 @@ describe("solidity-test/eip712-types", () => {
         results,
         TEST_A_STRUCT_DEPENDING_ON_THAT_NAME,
         new RegExp(
-          `EIP-712 type \`NeedsExcluded\` cannot be used: ${REASON_REFERENCES_UNUSABLE_TYPE} \`OnlyExcluded\``,
+          `EIP-712 type \`NeedsExcluded\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`OnlyExcluded\` in .*contracts\\/excluded\\/Only\\.sol`,
         ),
       );
     });
@@ -380,7 +382,7 @@ describe("solidity-test/eip712-types", () => {
         results,
         TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
         new RegExp(
-          `EIP-712 type \`Delegation\` cannot be used: ${REASON_REFERENCES_UNUSABLE_TYPE} \`VendorPermit\``,
+          `EIP-712 type \`Delegation\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`VendorPermit\` in .*node_modules\\/vendor-structs\\/src\\/Vendor\\.sol`,
         ),
       );
     });
