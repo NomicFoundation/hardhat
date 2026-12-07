@@ -20,6 +20,18 @@ runs:
         node-version: ${{ inputs.node-version }}
         check-latest: ${{ inputs.check-latest }}
         registry-url: https://registry.npmjs.org
+    # A GitHub-hosted runner is discarded after the job, so skip the package
+    # triggers that prepare the next boot and index man pages. A self-hosted
+    # runner, such as the benchmark runner, persists between jobs, so it is
+    # left alone.
+    - name: Skip apt triggers on GitHub-hosted runners
+      if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+      shell: bash
+      run: |
+        if [ -f /etc/initramfs-tools/update-initramfs.conf ]; then
+          echo 'update_initramfs=no' | sudo tee -a /etc/initramfs-tools/update-initramfs.conf > /dev/null
+        fi
+        sudo rm -f /var/lib/man-db/auto-update
     # Needed for node-hid, which is used by @ledgerhq/hw-transport-node-hid
     # We need to install it because downloading the prebuilt binaries is not
     # reliable, so the CI sometimes falls back to building it from source,
@@ -30,12 +42,6 @@ runs:
     - name: Install Linux system dependencies
       if: runner.os == 'Linux'
       shell: bash
-      # The runner is discarded after the job, so skip the package triggers
-      # that prepare the next boot and index man pages.
       run: |
-        if [ -f /etc/initramfs-tools/update-initramfs.conf ]; then
-          echo 'update_initramfs=no' | sudo tee -a /etc/initramfs-tools/update-initramfs.conf > /dev/null
-        fi
-        sudo rm -f /var/lib/man-db/auto-update
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends libusb-1.0-0-dev libudev-dev time
