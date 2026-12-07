@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { parseAbiFunctionSignature } from "@nomicfoundation/hardhat-utils/abi";
 
@@ -10,7 +10,7 @@ interface EncodeCalldataActionArguments {
   values: string[];
 }
 
-const encodeCalldataAction: NewUtilsTaskActionFunction<
+const encodeCalldataAction: NewToolsTaskActionFunction<
   EncodeCalldataActionArguments
 > = async ({ signature, values }) => {
   const parsed = parseSignatureArgument(

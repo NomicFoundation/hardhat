@@ -1,5 +1,5 @@
 import type { CallRequestArguments } from "./request.js";
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -13,7 +13,7 @@ import { requestHex } from "../connection.js";
 
 import { buildCallRequest } from "./request.js";
 
-const txCallAction: NewUtilsTaskActionFunction<CallRequestArguments> = async (
+const txCallAction: NewToolsTaskActionFunction<CallRequestArguments> = async (
   taskArguments,
   hre,
 ) => {

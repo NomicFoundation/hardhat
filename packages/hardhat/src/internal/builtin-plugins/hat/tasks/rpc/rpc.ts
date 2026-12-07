@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { withConnection } from "../connection.js";
 
@@ -11,7 +11,7 @@ interface RpcActionArguments {
 TypeScript's lib doesn't declare JSON.rawJSON yet */
 const { rawJSON } = JSON as JSON & { rawJSON: (text: string) => unknown };
 
-const rpcAction: NewUtilsTaskActionFunction<RpcActionArguments> = async (
+const rpcAction: NewToolsTaskActionFunction<RpcActionArguments> = async (
   { method, params },
   hre,
 ) => {

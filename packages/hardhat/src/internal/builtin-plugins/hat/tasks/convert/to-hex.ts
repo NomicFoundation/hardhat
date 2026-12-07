@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { numberToHexString } from "@nomicfoundation/hardhat-utils/hex";
@@ -7,7 +7,7 @@ interface ToHexActionArguments {
   value: bigint;
 }
 
-const toHexAction: NewUtilsTaskActionFunction<ToHexActionArguments> = async ({
+const toHexAction: NewToolsTaskActionFunction<ToHexActionArguments> = async ({
   value,
 }) => {
   if (value < 0n) {

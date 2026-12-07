@@ -1,5 +1,5 @@
 import type { NetworkConnection } from "../../../../types/network.js";
-import type { UtilsHardhatRuntimeEnvironment } from "../types.js";
+import type { ToolsHardhatRuntimeEnvironment } from "../types.js";
 import type { PrefixedHexString } from "@nomicfoundation/hardhat-utils/hex";
 
 import {
@@ -24,7 +24,7 @@ import { ProviderError } from "../../network-manager/provider-errors.js";
  * An in-process network keeps them, as they fund the default accounts.
  */
 export async function withConnection<T>(
-  hre: UtilsHardhatRuntimeEnvironment,
+  hre: ToolsHardhatRuntimeEnvironment,
   fn: (connection: NetworkConnection) => Promise<T>,
   { readOnly = false }: { readOnly?: boolean } = {},
 ): Promise<T> {
@@ -61,7 +61,7 @@ export async function withConnection<T>(
 }
 
 async function createReadOnlyConnection(
-  hre: UtilsHardhatRuntimeEnvironment,
+  hre: ToolsHardhatRuntimeEnvironment,
 ): Promise<NetworkConnection> {
   // We drop accounts for http networks to avoid triggering keystore prompts.
   const connection = await hre.network.create({ override: { accounts: [] } });
@@ -83,7 +83,7 @@ async function createReadOnlyConnection(
  * are `withConnection`'s.
  */
 export async function requestHex(
-  hre: UtilsHardhatRuntimeEnvironment,
+  hre: ToolsHardhatRuntimeEnvironment,
   { method, params }: { method: string; params?: unknown[] },
   options: { readOnly?: boolean } = {},
 ): Promise<PrefixedHexString> {
@@ -108,7 +108,7 @@ export async function requestHex(
  * string. `options` are `withConnection`'s.
  */
 export async function requestQuantity(
-  hre: UtilsHardhatRuntimeEnvironment,
+  hre: ToolsHardhatRuntimeEnvironment,
   request: { method: string; params?: unknown[] },
   options: { readOnly?: boolean } = {},
 ): Promise<string> {

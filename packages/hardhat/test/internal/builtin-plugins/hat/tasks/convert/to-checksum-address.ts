@@ -13,7 +13,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 
 // The EIP-55 algorithm itself is covered by the hardhat-utils tests; these
 // tests only verify the task wiring and its error mapping.
-describe("hat utils convert tasks", () => {
+describe("hat tools convert tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -27,7 +27,7 @@ describe("hat utils convert tasks", () => {
       taskArguments: Record<string, unknown>,
     ) {
       await hre.tasks
-        .getTask(["utils", "convert", "to-checksum-address"])
+        .getTask(["tools", "convert", "to-checksum-address"])
         .run(taskArguments);
     }
 

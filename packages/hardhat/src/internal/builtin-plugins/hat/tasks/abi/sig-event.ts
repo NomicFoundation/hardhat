@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -12,7 +12,7 @@ interface SigEventActionArguments {
   signature: string;
 }
 
-const sigEventAction: NewUtilsTaskActionFunction<
+const sigEventAction: NewToolsTaskActionFunction<
   SigEventActionArguments
 > = async ({ signature }) => {
   const parsed = parseSignatureArgument(

@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -10,7 +10,7 @@ interface MaxValueActionArguments {
   type: string;
 }
 
-const maxValueAction: NewUtilsTaskActionFunction<
+const maxValueAction: NewToolsTaskActionFunction<
   MaxValueActionArguments
 > = async ({ type }) => {
   const intType = parseIntType(type);

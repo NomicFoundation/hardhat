@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -13,7 +13,7 @@ interface PadActionArguments {
   right: boolean;
 }
 
-const padAction: NewUtilsTaskActionFunction<PadActionArguments> = async ({
+const padAction: NewToolsTaskActionFunction<PadActionArguments> = async ({
   value,
   length,
   left,

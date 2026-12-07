@@ -22,7 +22,7 @@ const RUNTIME_CODE = "0x602a60005260206000f3";
 // PUSH10 RUNTIME_CODE PUSH1 0 MSTORE PUSH1 10 PUSH1 22 RETURN
 const INIT_CODE = "0x69602a60005260206000f3600052600a6016f3";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -59,7 +59,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("code", () => {
     async function runCode(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "fetch", "code"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "fetch", "code"]).run(taskArguments);
     }
 
     it("prints the runtime bytecode, at the latest block or --block", async () => {

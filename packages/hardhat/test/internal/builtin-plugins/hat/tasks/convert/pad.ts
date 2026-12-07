@@ -12,7 +12,7 @@ import {
 
 import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/hre-initialization.js";
 
-describe("hat utils convert tasks", () => {
+describe("hat tools convert tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -23,7 +23,7 @@ describe("hat utils convert tasks", () => {
 
   describe("pad", () => {
     async function runPad(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "convert", "pad"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "convert", "pad"]).run(taskArguments);
     }
 
     it("pads to the left to 32 bytes by default", async () => {

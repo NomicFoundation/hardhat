@@ -1,10 +1,10 @@
-import type { UtilsTaskDefinition } from "../../types.js";
+import type { ToolsTaskDefinition } from "../../types.js";
 
 import { task } from "../../../../core/config.js";
-import { buildUtilsTask } from "../utils-task.js";
+import { buildToolsTask } from "../tools-task.js";
 
-export function rpc(prefix: string[]): UtilsTaskDefinition[] {
-  const rpcTask = buildUtilsTask(
+export function rpc(prefix: string[]): ToolsTaskDefinition[] {
+  const rpcTask = buildToolsTask(
     task(
       [...prefix, "rpc"],
       "Send a JSON-RPC request and print its result as JSON",

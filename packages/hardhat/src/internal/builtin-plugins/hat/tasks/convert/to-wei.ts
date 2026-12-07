@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { getUnitDecimals, parseUnits } from "./units.js";
 
@@ -7,7 +7,7 @@ interface ToWeiActionArguments {
   unit: string;
 }
 
-const toWeiAction: NewUtilsTaskActionFunction<ToWeiActionArguments> = async ({
+const toWeiAction: NewToolsTaskActionFunction<ToWeiActionArguments> = async ({
   value,
   unit,
 }) => {

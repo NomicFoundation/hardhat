@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -10,7 +10,7 @@ interface MinValueActionArguments {
   type: string;
 }
 
-const minValueAction: NewUtilsTaskActionFunction<
+const minValueAction: NewToolsTaskActionFunction<
   MinValueActionArguments
 > = async ({ type }) => {
   const intType = parseIntType(type);

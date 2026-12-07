@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import {
   getAbiSelector,
@@ -11,7 +11,7 @@ interface SigActionArguments {
   signature: string;
 }
 
-const sigAction: NewUtilsTaskActionFunction<SigActionArguments> = async ({
+const sigAction: NewToolsTaskActionFunction<SigActionArguments> = async ({
   signature,
 }) => {
   const parsed = parseSignatureArgument(

@@ -7,7 +7,7 @@ import { captureConsole } from "@nomicfoundation/hardhat-test-utils";
 
 import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/hre-initialization.js";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -18,7 +18,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("block-number", () => {
     it("prints the latest block number of the default network", async () => {
-      await hre.tasks.getTask(["utils", "fetch", "block-number"]).run({});
+      await hre.tasks.getTask(["tools", "fetch", "block-number"]).run({});
 
       assert.equal(capture.lines.length, 1);
       assert.match(capture.lines[0], /^\d+$/);

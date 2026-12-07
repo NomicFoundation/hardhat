@@ -1,16 +1,16 @@
 import type { NewTaskDefinitionBuilder } from "../../../../../types/tasks.js";
-import type { UtilsTaskDefinition } from "../../types.js";
+import type { ToolsTaskDefinition } from "../../types.js";
 
 import { ArgumentType } from "../../../../../types/arguments.js";
 import { emptyTask, task } from "../../../../core/config.js";
 import { JSON_VALUES_HINT } from "../abi/index.js";
 import { BLOCK_OPTION } from "../block-option.js";
-import { buildUtilsTask } from "../utils-task.js";
+import { buildToolsTask } from "../tools-task.js";
 
-export function tx(prefix: string[]): UtilsTaskDefinition[] {
+export function tx(prefix: string[]): ToolsTaskDefinition[] {
   const txTask = emptyTask([...prefix, "tx"], "Work with transactions").build();
 
-  const callTask = buildUtilsTask(
+  const callTask = buildToolsTask(
     addCallRequestArguments(
       task(
         [...prefix, "tx", "call"],
@@ -20,7 +20,7 @@ export function tx(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./call.js"),
   );
 
-  const estimateTask = buildUtilsTask(
+  const estimateTask = buildToolsTask(
     addCallRequestArguments(
       task(
         [...prefix, "tx", "estimate"],

@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { formatUnits } from "./units.js";
 
@@ -7,7 +7,7 @@ interface FormatUnitsActionArguments {
   decimals: number;
 }
 
-const formatUnitsAction: NewUtilsTaskActionFunction<
+const formatUnitsAction: NewToolsTaskActionFunction<
   FormatUnitsActionArguments
 > = async ({ value, decimals }) => {
   console.log(formatUnits(value, decimals));

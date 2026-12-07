@@ -13,7 +13,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 
 // Parsing and hashing signatures is covered by the hardhat-utils abi tests;
 // these tests only verify the task wiring and how parsing errors are reported.
-describe("hat utils abi tasks", () => {
+describe("hat tools abi tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -24,7 +24,7 @@ describe("hat utils abi tasks", () => {
 
   describe("sig-event", () => {
     async function runSigEvent(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "abi", "sig-event"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "abi", "sig-event"]).run(taskArguments);
     }
 
     it("prints the topic of an event signature", async () => {

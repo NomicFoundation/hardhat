@@ -18,7 +18,7 @@ const ONE =
 
 // Parsing and hashing signatures is covered by the hardhat-utils abi tests;
 // these tests only verify the task wiring and how parsing errors are reported.
-describe("hat utils abi tasks", () => {
+describe("hat tools abi tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -30,7 +30,7 @@ describe("hat utils abi tasks", () => {
   describe("encode-args", () => {
     async function runEncodeArgs(taskArguments: Record<string, unknown>) {
       await hre.tasks
-        .getTask(["utils", "abi", "encode-args"])
+        .getTask(["tools", "abi", "encode-args"])
         .run(taskArguments);
     }
 

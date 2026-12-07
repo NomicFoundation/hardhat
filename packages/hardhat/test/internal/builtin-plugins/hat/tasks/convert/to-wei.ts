@@ -11,7 +11,7 @@ import {
 
 import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/hre-initialization.js";
 
-describe("hat utils convert tasks", () => {
+describe("hat tools convert tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -23,7 +23,7 @@ describe("hat utils convert tasks", () => {
   describe("to-wei", () => {
     async function runToWei(taskArguments: Record<string, unknown>) {
       await hre.tasks
-        .getTask(["utils", "convert", "to-wei"])
+        .getTask(["tools", "convert", "to-wei"])
         .run(taskArguments);
     }
 

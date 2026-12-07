@@ -14,7 +14,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 const UINT256_MAX =
   "115792089237316195423570985008687907853269984665640564039457584007913129639935";
 
-describe("hat utils constants tasks", () => {
+describe("hat tools constants tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -26,7 +26,7 @@ describe("hat utils constants tasks", () => {
   describe("max-value", () => {
     async function runMaxValue(taskArguments: Record<string, unknown>) {
       await hre.tasks
-        .getTask(["utils", "constants", "max-value"])
+        .getTask(["tools", "constants", "max-value"])
         .run(taskArguments);
     }
 

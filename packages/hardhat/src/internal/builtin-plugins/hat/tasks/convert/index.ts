@@ -1,16 +1,16 @@
-import type { UtilsTaskDefinition } from "../../types.js";
+import type { ToolsTaskDefinition } from "../../types.js";
 
 import { ArgumentType } from "../../../../../types/arguments.js";
 import { emptyTask, task } from "../../../../core/config.js";
-import { buildUtilsTask } from "../utils-task.js";
+import { buildToolsTask } from "../tools-task.js";
 
-export function convert(prefix: string[]): UtilsTaskDefinition[] {
+export function convert(prefix: string[]): ToolsTaskDefinition[] {
   const convertTask = emptyTask(
     [...prefix, "convert"],
     "Convert values between common Ethereum representations",
   ).build();
 
-  const formatUnitsTask = buildUtilsTask(
+  const formatUnitsTask = buildToolsTask(
     task(
       [...prefix, "convert", "format-units"],
       "Format an integer as a decimal amount with the given number of decimals",
@@ -29,7 +29,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./format-units.js"),
   );
 
-  const fromHexTask = buildUtilsTask(
+  const fromHexTask = buildToolsTask(
     task(
       [...prefix, "convert", "from-hex"],
       "Convert a hex value to a decimal integer",
@@ -40,7 +40,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./from-hex.js"),
   );
 
-  const fromWeiTask = buildUtilsTask(
+  const fromWeiTask = buildToolsTask(
     task(
       [...prefix, "convert", "from-wei"],
       "Convert an amount of wei to ether, gwei or wei",
@@ -58,7 +58,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./from-wei.js"),
   );
 
-  const padTask = buildUtilsTask(
+  const padTask = buildToolsTask(
     task(
       [...prefix, "convert", "pad"],
       "Pad a hex string to a given byte length, to the left unless --right is set",
@@ -84,7 +84,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./pad.js"),
   );
 
-  const parseUnitsTask = buildUtilsTask(
+  const parseUnitsTask = buildToolsTask(
     task(
       [...prefix, "convert", "parse-units"],
       "Parse a decimal amount into an integer with the given number of decimals",
@@ -102,7 +102,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./parse-units.js"),
   );
 
-  const toChecksumAddressTask = buildUtilsTask(
+  const toChecksumAddressTask = buildToolsTask(
     task(
       [...prefix, "convert", "to-checksum-address"],
       "Convert an address to its EIP-55 checksummed representation",
@@ -113,7 +113,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./to-checksum-address.js"),
   );
 
-  const toHexTask = buildUtilsTask(
+  const toHexTask = buildToolsTask(
     task(
       [...prefix, "convert", "to-hex"],
       "Convert a non-negative integer to hex",
@@ -125,7 +125,7 @@ export function convert(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./to-hex.js"),
   );
 
-  const toWeiTask = buildUtilsTask(
+  const toWeiTask = buildToolsTask(
     task(
       [...prefix, "convert", "to-wei"],
       "Convert an amount of ether, gwei or wei to wei",

@@ -6,7 +6,7 @@ import { generateTasks } from "./tasks/index.js";
 
 const hardhatPlugin: HardhatPlugin = definePlugin({
   id: "builtin:hat",
-  tasks: generateTasks({ prefixWithUtils: true }),
+  tasks: generateTasks({ prefixWithTools: true }),
   npmPackage: "hardhat",
 });
 

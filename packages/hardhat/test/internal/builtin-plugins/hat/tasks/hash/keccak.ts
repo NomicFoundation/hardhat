@@ -13,7 +13,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 
 // Keccak itself is covered by the hardhat-utils tests; these tests only verify
 // the task wiring and how the input is mapped to bytes.
-describe("hat utils hash tasks", () => {
+describe("hat tools hash tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -24,7 +24,7 @@ describe("hat utils hash tasks", () => {
 
   describe("keccak", () => {
     async function runKeccak(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "hash", "keccak"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "hash", "keccak"]).run(taskArguments);
     }
 
     it("hashes a 0x-prefixed hex string as bytes", async () => {

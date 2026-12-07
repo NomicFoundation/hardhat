@@ -1,8 +1,8 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { requestQuantity } from "../connection.js";
 
-const fetchChainIdAction: NewUtilsTaskActionFunction = async (
+const fetchChainIdAction: NewToolsTaskActionFunction = async (
   _taskArguments,
   hre,
 ) => {

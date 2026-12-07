@@ -286,13 +286,13 @@ GLOBAL OPTIONS:
     });
   });
 
-  describe("utils prefix", () => {
+  describe("tools prefix", () => {
     it("should not be used by hat, while Hardhat does not expose the un-prefixed tasks", async () => {
-      // hat must NOT understand the Hardhat-style `utils` prefix.
+      // hat must NOT understand the Hardhat-style `tools` prefix.
       await assertRejectsWithHardhatError(
-        () => runHat("npx hat utils constants zero-address"),
+        () => runHat("npx hat tools constants zero-address"),
         HardhatError.ERRORS.CORE.TASK_DEFINITIONS.TASK_NOT_FOUND,
-        { task: "utils" },
+        { task: "tools" },
       );
 
       // Hardhat must NOT understand the hat-style un-prefixed task.

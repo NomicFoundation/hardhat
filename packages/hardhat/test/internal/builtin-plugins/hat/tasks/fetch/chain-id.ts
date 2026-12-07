@@ -7,7 +7,7 @@ import { captureConsole } from "@nomicfoundation/hardhat-test-utils";
 
 import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/hre-initialization.js";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -18,7 +18,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("chain-id", () => {
     it("prints the chain ID of the default network in decimal", async () => {
-      await hre.tasks.getTask(["utils", "fetch", "chain-id"]).run({});
+      await hre.tasks.getTask(["tools", "fetch", "chain-id"]).run({});
 
       assert.deepEqual(capture.lines, ["31337"]);
     });

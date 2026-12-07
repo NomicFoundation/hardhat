@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
@@ -11,7 +11,7 @@ interface FromHexActionArguments {
   value: string;
 }
 
-const fromHexAction: NewUtilsTaskActionFunction<
+const fromHexAction: NewToolsTaskActionFunction<
   FromHexActionArguments
 > = async ({ value }) => {
   if (!isHexString(value)) {

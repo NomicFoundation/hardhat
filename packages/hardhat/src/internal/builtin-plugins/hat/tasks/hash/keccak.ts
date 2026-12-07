@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { utf8StringToBytes } from "@nomicfoundation/hardhat-utils/bytes";
@@ -15,7 +15,7 @@ interface KeccakActionArguments {
   value: string;
 }
 
-const keccakAction: NewUtilsTaskActionFunction<KeccakActionArguments> = async ({
+const keccakAction: NewToolsTaskActionFunction<KeccakActionArguments> = async ({
   value,
 }) => {
   let bytes: Uint8Array;

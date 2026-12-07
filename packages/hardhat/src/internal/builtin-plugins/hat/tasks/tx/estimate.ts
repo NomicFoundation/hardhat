@@ -1,11 +1,11 @@
 import type { CallRequestArguments } from "./request.js";
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { requestQuantity } from "../connection.js";
 
 import { buildCallRequest } from "./request.js";
 
-const txEstimateAction: NewUtilsTaskActionFunction<
+const txEstimateAction: NewToolsTaskActionFunction<
   CallRequestArguments
 > = async (taskArguments, hre) => {
   const { params } = await buildCallRequest(taskArguments);

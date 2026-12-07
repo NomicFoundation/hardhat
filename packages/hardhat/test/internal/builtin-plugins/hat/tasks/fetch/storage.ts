@@ -21,7 +21,7 @@ const INIT_CODE = "0x602a60005500";
 
 const ZERO = `0x${"0".repeat(64)}`;
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -58,7 +58,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("storage", () => {
     async function runStorage(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "fetch", "storage"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "fetch", "storage"]).run(taskArguments);
     }
 
     it("prints the slot as 32-byte hex, at the latest block or --block", async () => {

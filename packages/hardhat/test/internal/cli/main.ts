@@ -309,13 +309,13 @@ AVAILABLE TASKS:
 AVAILABLE SUBTASKS:
 
   test solidity            Run the Solidity tests
-  utils abi                Work with ABI signatures and data
-  utils constants          Commonly used Ethereum constants
-  utils convert            Convert values between common Ethereum representations
-  utils fetch              Fetch on-chain data
-  utils hash               Hash values
-  utils rpc                Send a JSON-RPC request and print its result as JSON
-  utils tx                 Work with transactions
+  tools abi                Work with ABI signatures and data
+  tools constants          Commonly used Ethereum constants
+  tools convert            Convert values between common Ethereum representations
+  tools fetch              Fetch on-chain data
+  tools hash               Hash values
+  tools rpc                Send a JSON-RPC request and print its result as JSON
+  tools tx                 Work with transactions
 
 GLOBAL OPTIONS:
 

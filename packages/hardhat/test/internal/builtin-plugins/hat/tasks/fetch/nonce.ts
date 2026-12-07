@@ -15,7 +15,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 // The first default account
 const SENDER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -52,7 +52,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("nonce", () => {
     async function runNonce(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "fetch", "nonce"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "fetch", "nonce"]).run(taskArguments);
     }
 
     it("prints the nonce in decimal, at the latest block or --block", async () => {

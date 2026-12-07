@@ -14,7 +14,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const ZERO_HASH = `0x${"0".repeat(64)}`;
 
-describe("hat utils rpc task", () => {
+describe("hat tools rpc task", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -24,7 +24,7 @@ describe("hat utils rpc task", () => {
   });
 
   async function runRpc(method: string, params: string[] = []) {
-    await hre.tasks.getTask(["utils", "rpc"]).run({ method, params });
+    await hre.tasks.getTask(["tools", "rpc"]).run({ method, params });
   }
 
   it("prints the result as JSON, leaving hex quantities as they are", async () => {

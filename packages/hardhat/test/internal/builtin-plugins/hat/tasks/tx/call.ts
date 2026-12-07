@@ -42,7 +42,7 @@ function word(value: bigint | string): string {
 
 // Decoding and printing are covered by the hardhat-utils and format tests;
 // these cover the request and the output.
-describe("hat utils tx call task", () => {
+describe("hat tools tx call task", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -75,7 +75,7 @@ describe("hat utils tx call task", () => {
   });
 
   async function runCall(taskArguments: Record<string, unknown>) {
-    await hre.tasks.getTask(["utils", "tx", "call"]).run(taskArguments);
+    await hre.tasks.getTask(["tools", "tx", "call"]).run(taskArguments);
   }
 
   it("prints the return data as hex when the signature has no return types", async () => {

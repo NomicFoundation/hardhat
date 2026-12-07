@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { parseAddressArgument } from "../address.js";
 import { parseBlockArgument } from "../block.js";
@@ -9,7 +9,7 @@ interface FetchBalanceActionArguments {
   block: string;
 }
 
-const fetchBalanceAction: NewUtilsTaskActionFunction<
+const fetchBalanceAction: NewToolsTaskActionFunction<
   FetchBalanceActionArguments
 > = async ({ address, block }, hre) => {
   const params = [

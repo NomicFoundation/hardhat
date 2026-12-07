@@ -17,7 +17,7 @@ const SENDER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
 const ADDRESS = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -55,7 +55,7 @@ describe("hat utils fetch tasks", () => {
 
   describe("balance", () => {
     async function runBalance(taskArguments: Record<string, unknown>) {
-      await hre.tasks.getTask(["utils", "fetch", "balance"]).run(taskArguments);
+      await hre.tasks.getTask(["tools", "fetch", "balance"]).run(taskArguments);
     }
 
     it("prints the balance in wei, in decimal, at the latest block or --block", async () => {

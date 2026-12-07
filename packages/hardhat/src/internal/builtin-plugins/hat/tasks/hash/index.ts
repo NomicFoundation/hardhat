@@ -1,12 +1,12 @@
-import type { UtilsTaskDefinition } from "../../types.js";
+import type { ToolsTaskDefinition } from "../../types.js";
 
 import { emptyTask, task } from "../../../../core/config.js";
-import { buildUtilsTask } from "../utils-task.js";
+import { buildToolsTask } from "../tools-task.js";
 
-export function hash(prefix: string[]): UtilsTaskDefinition[] {
+export function hash(prefix: string[]): ToolsTaskDefinition[] {
   const hashTask = emptyTask([...prefix, "hash"], "Hash values").build();
 
-  const keccakTask = buildUtilsTask(
+  const keccakTask = buildToolsTask(
     task(
       [...prefix, "hash", "keccak"],
       "Print the keccak256 hash of 0x-hex bytes or a UTF-8 string",

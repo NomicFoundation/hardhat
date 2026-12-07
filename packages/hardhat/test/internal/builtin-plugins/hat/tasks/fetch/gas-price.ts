@@ -7,7 +7,7 @@ import { captureConsole } from "@nomicfoundation/hardhat-test-utils";
 
 import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/hre-initialization.js";
 
-describe("hat utils fetch tasks", () => {
+describe("hat tools fetch tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -30,7 +30,7 @@ describe("hat utils fetch tasks", () => {
         "eth_gasPrice should return a string",
       );
 
-      await hre.tasks.getTask(["utils", "fetch", "gas-price"]).run({});
+      await hre.tasks.getTask(["tools", "fetch", "gas-price"]).run({});
 
       assert.deepEqual(capture.lines, [BigInt(gasPrice).toString()]);
     });

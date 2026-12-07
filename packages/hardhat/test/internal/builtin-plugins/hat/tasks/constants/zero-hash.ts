@@ -10,7 +10,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 const ZERO_HASH =
   "0x0000000000000000000000000000000000000000000000000000000000000000";
 
-describe("hat utils constants tasks", () => {
+describe("hat tools constants tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -21,7 +21,7 @@ describe("hat utils constants tasks", () => {
 
   describe("zero-hash", () => {
     it("prints the zero hash", async () => {
-      await hre.tasks.getTask(["utils", "constants", "zero-hash"]).run({});
+      await hre.tasks.getTask(["tools", "constants", "zero-hash"]).run({});
 
       assert.deepEqual(capture.lines, [ZERO_HASH]);
     });

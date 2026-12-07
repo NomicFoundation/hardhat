@@ -1,4 +1,4 @@
-import type { NewUtilsTaskActionFunction } from "../../types.js";
+import type { NewToolsTaskActionFunction } from "../../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { numberToHexString } from "@nomicfoundation/hardhat-utils/hex";
@@ -13,7 +13,7 @@ interface FetchStorageActionArguments {
   block: string;
 }
 
-const fetchStorageAction: NewUtilsTaskActionFunction<
+const fetchStorageAction: NewToolsTaskActionFunction<
   FetchStorageActionArguments
 > = async ({ address, slot, block }, hre) => {
   if (slot < 0n || slot >= 2n ** 256n) {

@@ -81,7 +81,7 @@ export async function main(
     );
 
     const rootTasks = taskDefinitionsToTasksMap(
-      generateTasks({ prefixWithUtils: false }),
+      generateTasks({ prefixWithTools: false }),
     );
 
     const taskOrId = parseTask(cliArguments, usedCliArguments, rootTasks);

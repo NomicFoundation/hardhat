@@ -20,7 +20,7 @@ const REVERTER = `0x${"ee".repeat(20)}`;
 const REVERTER_CODE = "0x5f5ffd";
 
 // The request is built as in `tx call`, whose tests cover its arguments.
-describe("hat utils tx estimate task", () => {
+describe("hat tools tx estimate task", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -46,7 +46,7 @@ describe("hat utils tx estimate task", () => {
   });
 
   async function runEstimate(taskArguments: Record<string, unknown>) {
-    await hre.tasks.getTask(["utils", "tx", "estimate"]).run(taskArguments);
+    await hre.tasks.getTask(["tools", "tx", "estimate"]).run(taskArguments);
   }
 
   it("prints the gas in decimal, including the calldata's", async () => {

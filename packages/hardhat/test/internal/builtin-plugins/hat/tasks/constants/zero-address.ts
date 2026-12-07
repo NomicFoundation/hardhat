@@ -9,7 +9,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
-describe("hat utils constants tasks", () => {
+describe("hat tools constants tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -20,7 +20,7 @@ describe("hat utils constants tasks", () => {
 
   describe("zero-address", () => {
     it("prints the zero address", async () => {
-      await hre.tasks.getTask(["utils", "constants", "zero-address"]).run({});
+      await hre.tasks.getTask(["tools", "constants", "zero-address"]).run({});
 
       assert.deepEqual(capture.lines, [ZERO_ADDRESS]);
     });

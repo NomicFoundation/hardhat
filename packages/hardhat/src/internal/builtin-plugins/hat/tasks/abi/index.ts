@@ -1,18 +1,18 @@
-import type { UtilsTaskDefinition } from "../../types.js";
+import type { ToolsTaskDefinition } from "../../types.js";
 
 import { emptyTask, task } from "../../../../core/config.js";
-import { buildUtilsTask } from "../utils-task.js";
+import { buildToolsTask } from "../tools-task.js";
 
 export const JSON_VALUES_HINT =
   'Arrays and tuples are JSON, with addresses, hex and strings quoted, like [1,"0x..."]. Put -- before a negative number';
 
-export function abi(prefix: string[]): UtilsTaskDefinition[] {
+export function abi(prefix: string[]): ToolsTaskDefinition[] {
   const abiTask = emptyTask(
     [...prefix, "abi"],
     "Work with ABI signatures and data",
   ).build();
 
-  const encodeArgsTask = buildUtilsTask(
+  const encodeArgsTask = buildToolsTask(
     task(
       [...prefix, "abi", "encode-args"],
       "ABI-encode values for a signature, without its selector",
@@ -30,7 +30,7 @@ export function abi(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./encode-args.js"),
   );
 
-  const encodeCalldataTask = buildUtilsTask(
+  const encodeCalldataTask = buildToolsTask(
     task(
       [...prefix, "abi", "encode-calldata"],
       "ABI-encode a function call: its selector followed by its values",
@@ -47,7 +47,7 @@ export function abi(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./encode-calldata.js"),
   );
 
-  const encodeTypeTask = buildUtilsTask(
+  const encodeTypeTask = buildToolsTask(
     task(
       [...prefix, "abi", "encode-type"],
       "ABI-encode a single value of a given type",
@@ -63,7 +63,7 @@ export function abi(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./encode-type.js"),
   );
 
-  const sigTask = buildUtilsTask(
+  const sigTask = buildToolsTask(
     task(
       [...prefix, "abi", "sig"],
       "Print the 4-byte selector of a function or error signature",
@@ -74,7 +74,7 @@ export function abi(prefix: string[]): UtilsTaskDefinition[] {
     async () => await import("./sig.js"),
   );
 
-  const sigEventTask = buildUtilsTask(
+  const sigEventTask = buildToolsTask(
     task(
       [...prefix, "abi", "sig-event"],
       "Print the 32-byte topic of an event signature",

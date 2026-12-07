@@ -14,7 +14,7 @@ import { createHardhatRuntimeEnvironment } from "../../../../../../src/internal/
 const INT256_MIN =
   "-57896044618658097711785492504343953926634992332820282019728792003956564819968";
 
-describe("hat utils constants tasks", () => {
+describe("hat tools constants tasks", () => {
   let hre: HardhatRuntimeEnvironment;
 
   const capture = captureConsole();
@@ -26,7 +26,7 @@ describe("hat utils constants tasks", () => {
   describe("min-value", () => {
     async function runMinValue(taskArguments: Record<string, unknown>) {
       await hre.tasks
-        .getTask(["utils", "constants", "min-value"])
+        .getTask(["tools", "constants", "min-value"])
         .run(taskArguments);
     }
 
