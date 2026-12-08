@@ -405,6 +405,24 @@ describe(
           );
         });
 
+        it("accepts a token whose balanceOf has named parameters", async () => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the ABI only has balanceOf, which is all the matcher calls
+          const tokenWithNamedParameters = (await ethers.getContractAt(
+            [
+              "function balanceOf(address _owner) view returns (uint256 balance)",
+            ],
+            await mockToken.getAddress(),
+          )) as unknown as Token;
+
+          await runAllAsserts(
+            ethers,
+            mockToken.transfer(receiver.address, 50),
+            tokenWithNamedParameters,
+            [sender, receiver],
+            [-50, 50],
+          );
+        });
+
         it("changeTokenBalance shouldn't run the transaction twice", async () => {
           const receiverBalanceBefore = await mockToken.balanceOf(
             receiver.address,
@@ -733,6 +751,28 @@ describe(
             );
           });
 
+          it("contract's balanceOf is not the ERC20 one", async () => {
+            const TokenWithERC1155BalanceOf = await ethers.getContractFactory(
+              "TokenWithERC1155BalanceOf",
+            );
+            const tokenWithERC1155BalanceOf =
+              await TokenWithERC1155BalanceOf.deploy();
+
+            expect(() =>
+              expect(
+                mockToken.transfer(receiver.address, 50),
+              ).to.changeTokenBalance(
+                ethers,
+                tokenWithERC1155BalanceOf,
+                sender,
+                -50,
+              ),
+            ).to.throw(
+              Error,
+              "The given contract instance is not an ERC20 token",
+            );
+          });
+
           it("tx is not the only one in the block", async () => {
             await provider.request({
               method: "evm_setAutomine",
@@ -863,6 +903,29 @@ describe(
               "The given contract instance is not an ERC20 token",
             );
           });
+
+          it("contract's balanceOf is not the ERC20 one", async () => {
+            const TokenWithERC1155BalanceOf = await ethers.getContractFactory(
+              "TokenWithERC1155BalanceOf",
+            );
+            const tokenWithERC1155BalanceOf =
+              await TokenWithERC1155BalanceOf.deploy();
+
+            expect(() =>
+              expect(
+                mockToken.transfer(receiver.address, 50),
+              ).to.changeTokenBalances(
+                ethers,
+                tokenWithERC1155BalanceOf,
+                [sender, receiver],
+                [-50, 50],
+              ),
+            ).to.throw(
+              Error,
+              "The given contract instance is not an ERC20 token",
+            );
+          });
+
           it("arrays have different length", async () => {
             expect(() =>
               expect(

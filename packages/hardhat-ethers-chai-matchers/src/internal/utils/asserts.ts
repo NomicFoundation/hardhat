@@ -122,7 +122,15 @@ function innerAssertArgEqual(
       // .withArgs
     );
   } else if (expectedArg instanceof Uint8Array) {
-    new Assertion(actualArg, undefined, ssfi, true).equal(hexlify(expectedArg));
+    // Compare it as a hex string, so that indexed bytes are also hashed
+    innerAssertArgEqual(
+      Assertion,
+      hexlify(expectedArg),
+      actualArg,
+      assertionType,
+      assert,
+      ssfi,
+    );
   } else if (
     expectedArg?.length !== undefined &&
     typeof expectedArg !== "string"

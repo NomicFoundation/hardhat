@@ -9,7 +9,7 @@ import { toBigInt } from "ethers/utils";
 import { CHANGE_ETHER_BALANCES_MATCHER } from "../constants.js";
 import { getAddressOf } from "../utils/account.js";
 import { assertIsNotNull, checkTransactionResponse } from "../utils/asserts.js";
-import { getAddresses, getBalances } from "../utils/balance.js";
+import { getAddresses, getBalances, getL1Fee } from "../utils/balance.js";
 import { buildAssert } from "../utils/build-assert.js";
 import { ordinal } from "../utils/ordinal.js";
 import { preventAsyncMatcherChaining } from "../utils/prevent-chaining.js";
@@ -152,7 +152,7 @@ export async function getBalanceChanges(
   const balancesAfter = await getBalances(ethers, accounts, txBlockNumber);
   const balancesBefore = await getBalances(ethers, accounts, txBlockNumber - 1);
 
-  const txFees = await getTxFees(accounts, txResponse, options);
+  const txFees = await getTxFees(ethers, accounts, txResponse, options);
 
   return balancesAfter.map(
     (balance, ind) => balance + txFees[ind] - balancesBefore[ind],
@@ -160,6 +160,7 @@ export async function getBalanceChanges(
 }
 
 async function getTxFees(
+  ethers: HardhatEthers,
   accounts: Array<Addressable | string>,
   txResponse: TransactionResponse,
   options?: BalanceChangeOptions,
@@ -177,7 +178,8 @@ async function getTxFees(
         );
         const gasPrice = txReceipt.gasPrice ?? txResponse.gasPrice;
         const gasUsed = txReceipt.gasUsed;
-        const txFee = gasPrice * gasUsed;
+        const txFee =
+          gasPrice * gasUsed + (await getL1Fee(ethers, txReceipt.hash));
 
         return txFee;
       }
