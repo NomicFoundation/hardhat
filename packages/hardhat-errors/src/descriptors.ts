@@ -1495,14 +1495,15 @@ EIP-712 cheatcodes resolve types by name, so each struct name must have a single
         websiteDescription:
           "The `--tolerance` option expects a non-negative finite number representing the allowed gas drift percentage.",
       },
-      TEST_SOURCE_COLLECTION_FAILED: {
+      INVALID_INLINE_CONFIG: {
+        // [DEPRECATED]
         number: 821,
-        messageTemplate: `Could not collect from the test sources:
+        messageTemplate: `Invalid inline test configuration:
 
 {errors}`,
-        websiteTitle: "Could not collect from the test sources",
+        websiteTitle: "Invalid inline test configuration",
         websiteDescription:
-          "Your Solidity test sources are parsed to collect their inline test configuration and their EIP-712 struct definitions. The inline configuration lives in `forge-config:` / `hardhat-config:` NatSpec comments. The struct definitions serve the `eip712HashType` and `eip712HashStruct` cheatcodes. Fix the reported problems and run the tests again.",
+          "One or more inline test configuration directives (`forge-config:` / `hardhat-config:` NatSpec comments) in your Solidity test sources are invalid. Fix the reported directives and run the tests again.",
       },
       TEST_PROFILE_NOT_FOUND: {
         number: 822,
@@ -1511,6 +1512,15 @@ EIP-712 cheatcodes resolve types by name, so each struct name must have a single
         websiteDescription: `The Solidity test profile you are trying to use is not defined in your Hardhat config.
 
 Declare it under \`test.solidity.profiles\`, or select one of the profiles you already declared.`,
+      },
+      TEST_SOURCE_COLLECTION_FAILED: {
+        number: 823,
+        messageTemplate: `Could not collect from the test sources:
+
+{errors}`,
+        websiteTitle: "Could not collect from the test sources",
+        websiteDescription:
+          "Your Solidity test sources are parsed to collect their inline test configuration and their EIP-712 struct definitions. The inline configuration lives in `forge-config:` / `hardhat-config:` NatSpec comments. The struct definitions serve the `eip712HashType` and `eip712HashStruct` cheatcodes. Fix the reported problems and run the tests again.",
       },
     },
     SOLIDITY: {
