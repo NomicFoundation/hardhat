@@ -1,90 +1,67 @@
-import type { DependencyGraph } from "../../../types/solidity/dependency-graph.js";
-import type { ResolvedFile } from "../../../types/solidity/resolved-file.js";
+import type { ImportResolvedCallback } from "../solidity/build-system/dependency-graph-building.js";
 
-import {
-  applyValidRemapping,
-  parseRemappingString,
-} from "../solidity/build-system/resolver/remappings.js";
-
-type DependencyEdges = ReadonlySet<{
-  file: ResolvedFile;
-  remappings: ReadonlySet<string>;
-}>;
+/** An import path that resolved to more than one file. */
+export interface AmbiguousImport {
+  /** The import path, exactly as written. */
+  importPath: string;
+  /**
+   * The absolute paths of every file it resolved to, in the order they were
+   * found. The first one is the one EDR is given.
+   */
+  paths: string[];
+}
 
 /**
- * Maps every non-relative import path of every file in the graph, exactly as
- * written, to the absolute path of the file it resolves to. EDR needs this to
- * follow the imports of the test sources it parses.
+ * Collects the import mappings EDR needs to follow the imports of the test
+ * sources it parses: every non-relative import path, exactly as written,
+ * mapped to the absolute path of the file it resolves to.
+ *
+ * It's fed by the dependency graph build through `onImportResolved`, which
+ * reports every import the build resolves.
  *
  * Relative import paths are left out, as EDR resolves them against the
  * importing file itself.
  *
  * EDR keys the map by import path alone. Two importers can write the same
  * import path and resolve it to different files, which npm's nested installs
- * make possible. Only one of them fits the map, and the first one found wins.
+ * make possible. Only the first file found fits the map, and the import path
+ * is reported in `ambiguousImports` so the user can be warned.
  */
-export function collectImportMappings(
-  dependencyGraph: DependencyGraph,
-): Record<string, string> {
-  const importMappings: Record<string, string> = {};
+export class ImportMappingsCollector {
+  readonly #pathsByImportPath = new Map<string, string[]>();
 
-  for (const file of dependencyGraph.getAllFiles()) {
-    const dependencies = dependencyGraph.getDependencies(file);
-
-    for (const importPath of file.content.importPaths) {
-      if (isRelativeImport(importPath) || importPath in importMappings) {
-        continue;
-      }
-
-      const importedFile = resolveImport(file, importPath, dependencies);
-
-      if (importedFile !== undefined) {
-        importMappings[importPath] = importedFile.fsPath;
-      }
+  /** Bound so it can be handed to `buildDependencyGraph` as is. */
+  public readonly onImportResolved: ImportResolvedCallback = (
+    _from,
+    importPath,
+    importedFile,
+  ) => {
+    if (importPath.startsWith("./") || importPath.startsWith("../")) {
+      return;
     }
+
+    const paths = this.#pathsByImportPath.get(importPath);
+
+    if (paths === undefined) {
+      this.#pathsByImportPath.set(importPath, [importedFile.fsPath]);
+    } else if (!paths.includes(importedFile.fsPath)) {
+      paths.push(importedFile.fsPath);
+    }
+  };
+
+  /** The mappings in the shape EDR takes. */
+  public get importMappings(): Record<string, string> {
+    return Object.fromEntries(
+      Array.from(this.#pathsByImportPath, ([importPath, [path]]) => [
+        importPath,
+        path,
+      ]),
+    );
   }
 
-  return importMappings;
-}
-
-function isRelativeImport(importPath: string): boolean {
-  return importPath.startsWith("./") || importPath.startsWith("../");
-}
-
-/**
- * Finds which of the importer's dependencies an import path resolves to.
- *
- * The graph records the remappings that resolved each dependency, but not the
- * import path they were applied to. So each dependency's remappings are
- * replayed against the import path until one of them lands on that dependency.
- */
-function resolveImport(
-  from: ResolvedFile,
-  importPath: string,
-  dependencies: DependencyEdges,
-): ResolvedFile | undefined {
-  for (const { file, remappings } of dependencies) {
-    // An import that needed no remapping is written as the input source name.
-    if (importPath === file.inputSourceName) {
-      return file;
-    }
-
-    for (const formattedRemapping of remappings) {
-      const remapping = parseRemappingString(formattedRemapping);
-
-      if (
-        remapping === undefined ||
-        !from.inputSourceName.startsWith(remapping.context) ||
-        !importPath.startsWith(remapping.prefix)
-      ) {
-        continue;
-      }
-
-      if (applyValidRemapping(importPath, remapping) === file.inputSourceName) {
-        return file;
-      }
-    }
+  public get ambiguousImports(): AmbiguousImport[] {
+    return Array.from(this.#pathsByImportPath)
+      .filter(([, paths]) => paths.length > 1)
+      .map(([importPath, paths]) => ({ importPath, paths }));
   }
-
-  return undefined;
 }

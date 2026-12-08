@@ -15,11 +15,26 @@ import {
 import { formatRemapping } from "./resolver/remappings.js";
 import { isNpmParsedRootPath, parseRootPath } from "./root-paths-utils.js";
 
+/**
+ * Called once for every import statement the graph resolves, with the file
+ * the import was written in, the import path exactly as written, and the file
+ * it resolved to.
+ *
+ * The graph itself keeps which files depend on which, but not which import
+ * path led to each dependency, so this is the only way to learn that.
+ */
+export type ImportResolvedCallback = (
+  from: ResolvedFile,
+  importPath: string,
+  importedFile: ResolvedFile,
+) => void;
+
 export async function buildDependencyGraph(
   rootFiles: string[],
   projectRoot: string,
   readFile: (absPath: string) => Promise<string>,
   hookManager: HookManager,
+  onImportResolved?: ImportResolvedCallback,
 ): Promise<DependencyGraphImplementation> {
   // Create the wrapper function that captures the hook manager
   const remappingsReader: RemappingsReaderFunction = (
@@ -117,6 +132,8 @@ export async function buildDependencyGraph(
       }
 
       const importedFile = resolutionResult.value.file;
+
+      onImportResolved?.(fileToProcess, importPath, importedFile);
 
       if (!dependencyGraph.hasFile(importedFile)) {
         filesToProcess.push(importedFile);

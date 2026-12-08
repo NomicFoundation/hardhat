@@ -41,12 +41,13 @@ import {
 import {
   isTestSuiteArtifact,
   selectTestSourcePaths,
+  warnAmbiguousImports,
   warnDeprecatedTestFail,
   warnUnparsableTestSources,
   solidityTestConfigToSolidityTestRunnerConfigArgs,
   writeTestRunOutput,
 } from "./helpers.js";
-import { collectImportMappings } from "./import-mappings.js";
+import { ImportMappingsCollector } from "./import-mappings.js";
 import { testReporter } from "./reporter.js";
 import { run } from "./runner.js";
 import {
@@ -243,14 +244,21 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
     // The build already resolved these imports, but it doesn't keep the
     // resolution around, so it's redone here. It costs one more pass over the
     // test sources and the files they import, which the build just read.
-    const dependencyGraph = await buildDependencyGraph(
+    const importMappingsCollector = new ImportMappingsCollector();
+
+    await buildDependencyGraph(
       testRootPathsToRun,
       hre.config.paths.root,
       readSourceFileFactory(hre.hooks),
       hre.hooks,
+      importMappingsCollector.onImportResolved,
     );
 
-    importMappings = collectImportMappings(dependencyGraph);
+    importMappings = importMappingsCollector.importMappings;
+
+    if (importMappingsCollector.ambiguousImports.length > 0) {
+      warnAmbiguousImports(importMappingsCollector.ambiguousImports);
+    }
   }
 
   console.log("Running Solidity tests");

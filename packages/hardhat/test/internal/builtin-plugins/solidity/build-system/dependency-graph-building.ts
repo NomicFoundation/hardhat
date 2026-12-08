@@ -134,4 +134,42 @@ describe("buildDependencyGraph", () => {
       expectedDependenciesJson,
     );
   });
+
+  it("should report every resolved import to the callback", async () => {
+    const hookManager = new HookManagerImplementation(process.cwd(), []);
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- We don't care about hooks in this context
+    hookManager.setContext({} as HookContext);
+
+    const resolutions: Array<[string, string, string]> = [];
+
+    await buildDependencyGraph(
+      ["contracts/A.sol", "contracts/UserRemappedImport.sol"].map((p) =>
+        path.join(process.cwd(), p),
+      ),
+      process.cwd(),
+      readUtf8File,
+      hookManager,
+      (from, importPath, importedFile) => {
+        resolutions.push([
+          from.inputSourceName,
+          importPath,
+          importedFile.inputSourceName,
+        ]);
+      },
+    );
+
+    assert.deepEqual(resolutions.sort(), [
+      ["project/contracts/A.sol", "./B.sol", "project/contracts/B.sol"],
+      [
+        "project/contracts/B.sol",
+        "@openzeppelin/contracts/access/Ownable.sol",
+        "npm/@openzeppelin/contracts@5.1.0/access/Ownable.sol",
+      ],
+      [
+        "project/contracts/UserRemappedImport.sol",
+        "remapped/Ownable.sol",
+        "npm/@openzeppelin/contracts@5.1.0/access/Ownable.sol",
+      ],
+    ]);
+  });
 });

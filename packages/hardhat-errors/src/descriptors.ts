@@ -1469,6 +1469,7 @@ Double-check the paths you are providing to the \`test solidity\` task.`,
           "Two distinct snapshot group names sanitize to the same on-disk filename. Rename one of the groups in your Solidity tests so they produce different filenames.",
       },
       EIP712_DUPLICATE_STRUCT_NAME: {
+        // [DEPRECATED]
         number: 818,
         messageTemplate: `Two different EIP-712 struct definitions named "{name}" were found:
 - {firstSource}

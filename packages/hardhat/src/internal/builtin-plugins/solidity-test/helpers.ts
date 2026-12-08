@@ -1,3 +1,4 @@
+import type { AmbiguousImport } from "./import-mappings.js";
 import type { TestsStream } from "./types.js";
 import type { Abi } from "../../../types/artifacts.js";
 import type { ChainType } from "../../../types/network.js";
@@ -20,6 +21,7 @@ import {
 } from "@nomicfoundation/edr";
 import { toBigInt } from "@nomicfoundation/hardhat-utils/bigint";
 import { hexStringToBytes } from "@nomicfoundation/hardhat-utils/hex";
+import { shortenPath } from "@nomicfoundation/hardhat-utils/path";
 import { lt } from "semver";
 
 import { ALWAYS_COLLECT_STACK_TRACES_VERBOSITY } from "../../constants.js";
@@ -340,6 +342,20 @@ export function selectTestSourcePaths(
     ),
     unparsableSources,
   };
+}
+
+export function warnAmbiguousImports(
+  ambiguousImports: AmbiguousImport[],
+): void {
+  const imports = ambiguousImports
+    .map(
+      ({ importPath, paths }) =>
+        `- ${importPath}\n${paths.map((p) => `  - ${shortenPath(p)}`).join("\n")}`,
+    )
+    .join("\n");
+  const warningMessage = `${styleText("yellow", "Warning")}: Each of these import paths resolves to a different file depending on the file importing it:\n${imports}\nThe EIP-712 cheatcodes follow an import path to a single file, the first one listed, so a struct reached through it from another file may be the wrong definition.\n`;
+
+  console.warn(warningMessage);
 }
 
 export function warnUnparsableTestSources(userSourceNames: string[]): void {
