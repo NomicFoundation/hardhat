@@ -12,20 +12,13 @@ export interface AmbiguousImport {
 }
 
 /**
- * Collects the import mappings EDR needs to follow the imports of the test
- * sources it parses: every non-relative import path, exactly as written,
- * mapped to the absolute path of the file it resolves to.
+ * Collects the import mappings EDR follows when parsing test sources: every
+ * non-relative import path, as written, mapped to the absolute path it
+ * resolves to. Relative paths are left out, as EDR resolves them itself.
  *
- * It's fed by the dependency graph build through `onImportResolved`, which
- * reports every import the build resolves.
- *
- * Relative import paths are left out, as EDR resolves them against the
- * importing file itself.
- *
- * EDR keys the map by import path alone. Two importers can write the same
- * import path and resolve it to different files, which npm's nested installs
- * make possible. Only the first file found fits the map, and the import path
- * is reported in `ambiguousImports` so the user can be warned.
+ * EDR keys the map by import path alone. When two importers resolve the same
+ * path to different files (possible with npm's nested installs), only the
+ * first fits the map, and the path is reported in `ambiguousImports`.
  */
 export class ImportMappingsCollector {
   readonly #pathsByImportPath = new Map<string, string[]>();

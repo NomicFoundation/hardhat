@@ -30,9 +30,8 @@ const PROJECT_EXCLUDE_GLOBS = [
  */
 const PACKAGE_EXCLUDE_GLOB = "npm/vendor-structs@1.0.0/**";
 
-// Each of the test ids below names a single Solidity test function that is
-// asserted on under more than one `exclude` configuration, so misspelling one
-// copy would silently stop that assertion from matching anything.
+// Asserted on under more than one `exclude` configuration, so a typo can't
+// silently break one copy.
 const TEST_HASHES_THE_PROJECT_PERMIT_TYPE = "test_hashesTheProjectPermitType()";
 const TEST_THE_ONLY_FILE_DECLARING_THE_NAME =
   "test_theOnlyFileDeclaringTheName()";
@@ -45,9 +44,7 @@ const TEST_COLLECTS_A_STRUCT_FROM_A_PACKAGE_DEPENDENCY =
 const TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY =
   "test_inlinesADependencyFromAPackageDependency()";
 
-// Each of the two fragments below is asserted on by more than one case, so a
-// typo in one copy would only ever be caught by the others silently matching
-// less than intended.
+// Reason fragments shared by more than one case.
 const REASON_DECLARED_ONLY_IN_EXCLUDED_FILE =
   "struct is declared only in a file excluded from EIP-712 type collection";
 const REASON_REFERENCES_UNUSABLE_TYPE = "struct references unusable type:";
@@ -110,7 +107,6 @@ function assertPassed(results: ResultsByName, name: string): void {
   );
 }
 
-/** Asserts that the case failed, and that the reason explains why. */
 function assertFailedWith(
   results: ResultsByName,
   name: string,
@@ -124,8 +120,7 @@ function assertFailedWith(
 
 describe("solidity-test/eip712-types", () => {
   // The fixture declares only the `default` profile, so an ambient
-  // `HARDHAT_TEST_PROFILE` would fail the runs. The shield lasts the whole
-  // file.
+  // `HARDHAT_TEST_PROFILE` would fail the runs.
   const envChanges = createEnvChanges();
 
   useFixtureProject("solidity-test-eip712");

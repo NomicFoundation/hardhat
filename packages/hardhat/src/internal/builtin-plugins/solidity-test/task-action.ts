@@ -243,9 +243,8 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
   let importMappings: Record<string, string> | undefined;
   let eip712ExcludedPaths: string[] | undefined;
   if (testSourcePaths !== undefined) {
-    // The build already resolved these imports, but it doesn't keep the
-    // resolution around, so it's redone here. It costs one more pass over the
-    // test sources and the files they import, which the build just read.
+    // The build resolved these imports but doesn't keep the resolution, so
+    // it's redone here: one more pass over the test sources and their imports.
     const importMappingsCollector = new ImportMappingsCollector();
 
     const dependencyGraph = await buildDependencyGraph(

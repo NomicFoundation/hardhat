@@ -75,18 +75,13 @@ declare module "../../../types/test.js" {
     invariant?: SolidityTestInvariantUserConfig;
     forking?: SolidityTestForkingUserConfig;
     /**
-     * Controls which sources the EIP-712 cheatcodes collect struct
-     * definitions from.
+     * Files to leave out of EIP-712 struct collection, which otherwise covers
+     * every struct a test source reaches through its imports. Use it to settle
+     * a clash between two reachable structs of the same name.
      *
-     * Every struct that a test source reaches is collected, through its
-     * dependencies as well. A file matched by an `exclude` glob is left out,
-     * which is how a clash between two reachable structs is settled.
-     *
-     * The globs are matched against each file's source name: the path
-     * relative to the project root for a project file (`contracts/Foo.sol`),
-     * and `npm/<package>@<version>/...` for a dependency, whichever package
-     * manager installed it. Both use forward slashes and no leading `./` or
-     * `/`.
+     * Globs match source names: `contracts/Foo.sol` for a project file,
+     * `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Forward slashes, no leading `./` or `/`.
      */
     eip712Types?: {
       exclude?: string[];
@@ -166,18 +161,13 @@ declare module "../../../types/test.js" {
     invariant?: SolidityTestInvariantConfig;
     forking?: SolidityTestForkingConfig;
     /**
-     * Controls which sources the EIP-712 cheatcodes collect struct
-     * definitions from.
+     * Files to leave out of EIP-712 struct collection, which otherwise covers
+     * every struct a test source reaches through its imports. Use it to settle
+     * a clash between two reachable structs of the same name.
      *
-     * Every struct that a test source reaches is collected, through its
-     * dependencies as well. A file matched by an `exclude` glob is left out,
-     * which is how a clash between two reachable structs is settled.
-     *
-     * The globs are matched against each file's source name: the path
-     * relative to the project root for a project file (`contracts/Foo.sol`),
-     * and `npm/<package>@<version>/...` for a dependency, whichever package
-     * manager installed it. Both use forward slashes and no leading `./` or
-     * `/`.
+     * Globs match source names: `contracts/Foo.sol` for a project file,
+     * `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Forward slashes, no leading `./` or `/`.
      */
     eip712Types: {
       exclude: string[];

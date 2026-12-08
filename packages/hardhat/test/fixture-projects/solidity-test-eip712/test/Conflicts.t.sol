@@ -11,8 +11,8 @@ import {TransitiveClash} from "../contracts/conflict/TransitiveClash.sol";
 import {LedgerAHolder} from "../contracts/conflict/LedgerA.sol";
 import {LedgerBHolder} from "../contracts/conflict/LedgerB.sol";
 
-/// Every case here reaches two declarations of one name and declares neither,
-/// so each lookup is expected to fail with the reason the harness asserts.
+/// Every case reaches two declarations of one name and declares neither, so
+/// every lookup fails.
 contract ConflictingStructsTest is Eip712Test {
   function test_twoContractsInOneFileDeclareTheName() public pure {
     vm.eip712HashType("Conflict");
@@ -26,16 +26,12 @@ contract ConflictingStructsTest is Eip712Test {
     vm.eip712HashType("Wrapper");
   }
 
-  // `TransitiveClash.sol` reaches `Clash` through `ClashRelay.sol`, so the
-  // ambiguity is detected two imports away rather than at the direct import
-  // `Wrapper.sol` tests above.
+  // The ambiguity is two imports away; see `TransitiveClash.sol`.
   function test_aStructTransitivelyReachesTheClashingName() public pure {
     vm.eip712HashType("TransitiveClash");
   }
 
-  // `LedgerAHolder.Ledger` and `LedgerBHolder.Ledger` agree on every
-  // EIP-712-encodable member; only a mapping neither can encode tells them
-  // apart, so the clash is a conflict rather than a non-encodable rejection.
+  // The two differ only in a non-encodable member; see `LedgerB.sol`.
   function test_twoFilesDeclareTheNameDifferingOnlyInANonEncodableMember()
     public
     pure

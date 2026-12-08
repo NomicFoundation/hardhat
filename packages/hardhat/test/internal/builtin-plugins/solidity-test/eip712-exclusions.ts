@@ -170,9 +170,9 @@ contract VendorTest {
       },
     });
 
-    // pnpm keeps the real package under `node_modules/.pnpm` and links it
-    // from `node_modules/<package>`. The real directory is given glob
-    // metacharacters, which pnpm never writes, so the test covers them too.
+    // Mimics pnpm: real package under `node_modules/.pnpm`, linked from
+    // `node_modules/<package>`. The real path also gets glob metacharacters to
+    // cover escaping.
     const realPackagePath = path.join(
       project.path,
       "node_modules/.pnpm/vendor@1.0.0_[x]{y}/node_modules/vendor",
@@ -192,8 +192,7 @@ struct VendorPermit {
 }
 `,
     );
-    // A junction so that it needs no privilege on Windows. The type is
-    // ignored elsewhere.
+    // junction: needs no privilege on Windows, ignored elsewhere.
     await symlink(
       realPackagePath,
       path.join(project.path, "node_modules/vendor"),

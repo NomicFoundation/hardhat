@@ -6,20 +6,11 @@ import { matchesAnyGlob } from "../../utils/glob.js";
 import { toUserSourceName } from "../solidity/source-names.js";
 
 /**
- * Selects the files that the `eip712Types.exclude` globs match, and spells
- * each one the way EDR expects it in `eip712ExcludeGlobs`.
- *
- * The globs are matched against each file's user source name: the path
- * relative to the project root for a project file (`contracts/Foo.sol`), and
- * `npm/<package>@<version>/...` for a dependency. Neither depends on where the
- * package manager put the files, so the same glob works under npm, pnpm, or a
- * monorepo that hoists packages outside the project root.
- *
- * EDR matches globs against paths on disk instead, where a pnpm install lives
- * under `node_modules/.pnpm/...`. So the matching happens here, and EDR is
- * handed the matched files as literal paths, which it spells relative to the
- * project root when inside it and absolute otherwise, always with forward
- * slashes. Glob metacharacters are escaped so each path matches only itself.
+ * Matches the `eip712Types.exclude` globs against user source names
+ * (`contracts/Foo.sol`, `npm/<package>@<version>/...`), which don't depend on
+ * the package manager, and returns the matched files as escaped literal paths
+ * for EDR's `eip712ExcludeGlobs`. EDR itself matches against on-disk paths,
+ * where a pnpm install lives under `node_modules/.pnpm/...`.
  */
 export function collectEip712ExcludedPaths(
   files: Iterable<ResolvedFile>,
@@ -54,9 +45,8 @@ function toLiteralGlob(fsPath: string, projectRoot: string): string {
     .split(path.sep)
     .join("/");
 
-  // Every metacharacter is wrapped in a character class of itself, which is
-  // the one escape that works on every platform: a backslash only escapes on
-  // Unix, and a `]` is literal when it's the first member of a class.
+  // Character classes are the one escape that works everywhere: backslash
+  // escapes only on Unix, and `]` is literal as the first member of a class.
   return spelledPath.replace(/[*?[\]{}\\]/g, (c) =>
     c === "\\" ? "[\\\\]" : `[${c}]`,
   );

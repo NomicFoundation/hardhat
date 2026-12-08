@@ -16,12 +16,9 @@ import { formatRemapping } from "./resolver/remappings.js";
 import { isNpmParsedRootPath, parseRootPath } from "./root-paths-utils.js";
 
 /**
- * Called once for every import statement the graph resolves, with the file
- * the import was written in, the import path exactly as written, and the file
- * it resolved to.
- *
- * The graph itself keeps which files depend on which, but not which import
- * path led to each dependency, so this is the only way to learn that.
+ * Called once per import statement the graph resolves. The graph records which
+ * files depend on which, but not the import path that led there, so this is
+ * the only way to learn it.
  */
 export type ImportResolvedCallback = (
   from: ResolvedFile,

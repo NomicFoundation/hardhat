@@ -8,8 +8,7 @@ contract LeftHolder {
 }
 
 contract RightHolder {
-  // The same name as `LeftHolder`'s, with different members, declared in the
-  // same file.
+  // Same name as `LeftHolder`'s, different members, same file.
   struct Conflict {
     address b;
   }

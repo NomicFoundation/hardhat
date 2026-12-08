@@ -36,9 +36,8 @@ import { verbosityToIncludeTraces } from "../network-manager/edr/utils/trace-for
 import { formatArtifactId } from "./formatters.js";
 
 /**
- * The oldest solc version whose sources EDR can parse. Collecting the inline
- * test configuration and the EIP-712 struct definitions requires parsing, and
- * EDR exempts no source from it.
+ * The oldest solc version EDR can parse. Inline config and EIP-712 collection
+ * parse every selected test source.
  */
 const OLDEST_PARSABLE_SOLC_VERSION = "0.8.0";
 
@@ -163,8 +162,7 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
   const shouldAlwaysCollectStackTraces =
     verbosity >= ALWAYS_COLLECT_STACK_TRACES_VERBOSITY;
 
-  // `eip712Types` is Hardhat's own shape, and its globs are matched on the
-  // Hardhat side, so it's left out of the runner arguments.
+  // `eip712Types` is handled on the Hardhat side, not by EDR.
   const { eip712Types: _eip712Types, ...otherConfig } = config;
 
   return {
@@ -318,12 +316,9 @@ export interface TestSourcePathsSelection {
 }
 
 /**
- * Decides which test source paths to hand EDR.
- *
- * A non-empty map must name every selected source, and EDR rejects the run when
- * one of them is too old to parse. Collection is therefore all or nothing, and a
- * single source older than `OLDEST_PARSABLE_SOLC_VERSION` disables it for the
- * whole run.
+ * A non-empty map must name every selected source, and EDR rejects the run if
+ * any is too old to parse. So one source older than
+ * `OLDEST_PARSABLE_SOLC_VERSION` disables collection for the whole run.
  */
 export function selectTestSourcePaths(
   sources: SelectedTestSource[],

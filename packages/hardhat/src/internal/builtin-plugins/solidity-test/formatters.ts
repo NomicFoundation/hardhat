@@ -5,8 +5,7 @@ import type {
   TestSourceFileProblem,
 } from "@nomicfoundation/edr";
 
-// The parse diagnostics belong to the problem that lists them, so they are
-// indented to set them apart.
+// Indents the parse diagnostics under the problem that lists them.
 const PARSE_REASON_INDENT = "    ";
 
 export function formatArtifactId(
