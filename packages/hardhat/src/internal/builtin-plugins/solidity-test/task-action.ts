@@ -38,6 +38,7 @@ import {
   buildEdrArtifactsWithMetadata,
   getBuildInfosAndOutputs,
 } from "./edr-artifacts.js";
+import { collectEip712ExcludedPaths } from "./eip712-exclusions.js";
 import {
   isTestSuiteArtifact,
   selectTestSourcePaths,
@@ -240,13 +241,14 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
   }
 
   let importMappings: Record<string, string> | undefined;
+  let eip712ExcludedPaths: string[] | undefined;
   if (testSourcePaths !== undefined) {
     // The build already resolved these imports, but it doesn't keep the
     // resolution around, so it's redone here. It costs one more pass over the
     // test sources and the files they import, which the build just read.
     const importMappingsCollector = new ImportMappingsCollector();
 
-    await buildDependencyGraph(
+    const dependencyGraph = await buildDependencyGraph(
       testRootPathsToRun,
       hre.config.paths.root,
       readSourceFileFactory(hre.hooks),
@@ -259,6 +261,14 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
     if (importMappingsCollector.ambiguousImports.length > 0) {
       warnAmbiguousImports(importMappingsCollector.ambiguousImports);
     }
+
+    // EDR follows the same imports, so the graph holds every file it can
+    // reach, which is every file an `exclude` glob could apply to.
+    eip712ExcludedPaths = collectEip712ExcludedPaths(
+      dependencyGraph.getAllFiles(),
+      selectedTestProfile.eip712Types.exclude,
+      hre.config.paths.root,
+    );
   }
 
   console.log("Running Solidity tests");
@@ -309,6 +319,7 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
         hre.globalOptions.gasStatsJson !== undefined,
       testSourcePaths,
       importMappings,
+      eip712ExcludedPaths,
       testProfile: testProfileName,
       declaredTestProfiles: Object.keys(hre.config.test.solidity.profiles),
     });

@@ -403,36 +403,38 @@ describe("solidityTestConfigToSolidityTestRunnerConfigArgs", () => {
     assert.equal(args.excludeTestPattern, undefined);
   });
 
-  it("forwards the EIP-712 exclude globs to the runner config", async () => {
-    const args = await solidityTestConfigToSolidityTestRunnerConfigArgs({
-      chainType: GENERIC_CHAIN_TYPE,
-      projectRoot: process.cwd(),
-      config: {
-        ...BASE_PROFILE_CONFIG,
-        eip712Types: {
-          exclude: ["contracts/vendor/**", "node_modules/dep/**"],
-        },
-      },
-      verbosity: 0,
-      generateGasReport: false,
-    });
-
-    assert.deepEqual(args.eip712ExcludeGlobs, [
-      "contracts/vendor/**",
-      "node_modules/dep/**",
-    ]);
-  });
-
-  it("excludes nothing from EIP-712 collection when no glob is configured", async () => {
+  it("forwards the EIP-712 excluded paths to the runner config as its globs", async () => {
     const args = await solidityTestConfigToSolidityTestRunnerConfigArgs({
       chainType: GENERIC_CHAIN_TYPE,
       projectRoot: process.cwd(),
       config: BASE_PROFILE_CONFIG,
       verbosity: 0,
       generateGasReport: false,
+      eip712ExcludedPaths: [
+        "contracts/vendor/Permit.sol",
+        "node_modules/.pnpm/dep@1.0.0/node_modules/dep/Dep.sol",
+      ],
     });
 
-    assert.deepEqual(args.eip712ExcludeGlobs, []);
+    assert.deepEqual(args.eip712ExcludeGlobs, [
+      "contracts/vendor/Permit.sol",
+      "node_modules/.pnpm/dep@1.0.0/node_modules/dep/Dep.sol",
+    ]);
+  });
+
+  it("doesn't match the EIP-712 exclude globs itself, which happens before", async () => {
+    const args = await solidityTestConfigToSolidityTestRunnerConfigArgs({
+      chainType: GENERIC_CHAIN_TYPE,
+      projectRoot: process.cwd(),
+      config: {
+        ...BASE_PROFILE_CONFIG,
+        eip712Types: { exclude: ["contracts/vendor/**"] },
+      },
+      verbosity: 0,
+      generateGasReport: false,
+    });
+
+    assert.equal(args.eip712ExcludeGlobs, undefined);
   });
 
   it("doesn't pass the Hardhat-shaped `eip712Types` on to the runner config", async () => {

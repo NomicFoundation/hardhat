@@ -55,6 +55,11 @@ interface SolidityTestConfigParams {
   generateGasReport: boolean;
   testSourcePaths?: Record<string, string>;
   importMappings?: Record<string, string>;
+  /**
+   * The files `eip712Types.exclude` matched, as literal paths spelled for
+   * EDR's `eip712ExcludeGlobs`. See `collectEip712ExcludedPaths`.
+   */
+  eip712ExcludedPaths?: string[];
   testProfile?: string;
   declaredTestProfiles?: string[];
 }
@@ -72,6 +77,7 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
   generateGasReport,
   testSourcePaths,
   importMappings,
+  eip712ExcludedPaths,
   testProfile,
   declaredTestProfiles,
 }: SolidityTestConfigParams): Promise<SolidityTestRunnerConfigArgs> {
@@ -157,9 +163,9 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
   const shouldAlwaysCollectStackTraces =
     verbosity >= ALWAYS_COLLECT_STACK_TRACES_VERBOSITY;
 
-  // `eip712Types` is Hardhat's own shape, so it's replaced by the field EDR
-  // takes rather than spread into the runner arguments.
-  const { eip712Types, ...otherConfig } = config;
+  // `eip712Types` is Hardhat's own shape, and its globs are matched on the
+  // Hardhat side, so it's left out of the runner arguments.
+  const { eip712Types: _eip712Types, ...otherConfig } = config;
 
   return {
     projectRoot,
@@ -189,7 +195,7 @@ export async function solidityTestConfigToSolidityTestRunnerConfigArgs({
       : CollectStackTraces.OnFailure,
     testSourcePaths,
     importMappings,
-    eip712ExcludeGlobs: eip712Types.exclude,
+    eip712ExcludeGlobs: eip712ExcludedPaths,
     testProfile,
     declaredTestProfiles,
   };

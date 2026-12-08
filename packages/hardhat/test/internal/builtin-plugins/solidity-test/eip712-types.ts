@@ -24,8 +24,11 @@ const PROJECT_EXCLUDE_GLOBS = [
   "test/excluded/**",
 ];
 
-/** A dependency is addressed by its path under the project root. */
-const PACKAGE_EXCLUDE_GLOB = "node_modules/vendor-structs/**";
+/**
+ * A dependency is addressed by its solc source name, whichever package
+ * manager installed it.
+ */
+const PACKAGE_EXCLUDE_GLOB = "npm/vendor-structs@1.0.0/**";
 
 // Each of the test ids below names a single Solidity test function that is
 // asserted on under more than one `exclude` configuration, so misspelling one

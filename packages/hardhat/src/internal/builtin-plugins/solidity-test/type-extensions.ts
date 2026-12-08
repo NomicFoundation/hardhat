@@ -82,10 +82,11 @@ declare module "../../../types/test.js" {
      * dependencies as well. A file matched by an `exclude` glob is left out,
      * which is how a clash between two reachable structs is settled.
      *
-     * The globs are matched against each file's path relative to the project
-     * root, with forward slashes, so a dependency is addressed as
-     * `node_modules/<package>/...`, written without a leading `./` or `/`. A
-     * file outside the project root is matched by its absolute path.
+     * The globs are matched against each file's source name: the path
+     * relative to the project root for a project file (`contracts/Foo.sol`),
+     * and `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Both use forward slashes and no leading `./` or
+     * `/`.
      */
     eip712Types?: {
       exclude?: string[];
@@ -172,10 +173,11 @@ declare module "../../../types/test.js" {
      * dependencies as well. A file matched by an `exclude` glob is left out,
      * which is how a clash between two reachable structs is settled.
      *
-     * The globs are matched against each file's path relative to the project
-     * root, with forward slashes, so a dependency is addressed as
-     * `node_modules/<package>/...`, written without a leading `./` or `/`. A
-     * file outside the project root is matched by its absolute path.
+     * The globs are matched against each file's source name: the path
+     * relative to the project root for a project file (`contracts/Foo.sol`),
+     * and `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Both use forward slashes and no leading `./` or
+     * `/`.
      */
     eip712Types: {
       exclude: string[];
