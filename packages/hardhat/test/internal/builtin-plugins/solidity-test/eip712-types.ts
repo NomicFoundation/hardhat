@@ -54,6 +54,17 @@ const REASON_CONFLICTING_DEFINITIONS = "conflicting definitions in:";
 const REASON_REFERENCES_AMBIGUOUS_TYPE =
   "struct references ambiguously-named type:";
 
+/**
+ * Matches `posixPath` whichever separator the OS uses: EDR echoes the native
+ * absolute paths Hardhat hands it, so on Windows they carry backslashes.
+ */
+function pathPattern(posixPath: string): string {
+  return posixPath
+    .split("/")
+    .map((segment) => segment.replaceAll(".", "\\."))
+    .join("[\\\\/]");
+}
+
 interface SuiteResults {
   suiteResults: Array<{ testResults: TestResult[] }>;
 }
@@ -230,7 +241,7 @@ describe("solidity-test/eip712-types", () => {
         results,
         "test_twoContractsInOneFileDeclareTheName()",
         new RegExp(
-          `EIP-712 type \`Conflict\` cannot be used: ${REASON_CONFLICTING_DEFINITIONS} [^,]*contracts\\/conflict\\/InOneFile\\.sol\\.`,
+          `EIP-712 type \`Conflict\` cannot be used: ${REASON_CONFLICTING_DEFINITIONS} [^,]*${pathPattern("contracts/conflict/InOneFile.sol")}\\.`,
         ),
       );
     });
@@ -342,7 +353,7 @@ describe("solidity-test/eip712-types", () => {
         results,
         TEST_A_STRUCT_DEPENDING_ON_THAT_NAME,
         new RegExp(
-          `EIP-712 type \`NeedsExcluded\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`OnlyExcluded\` in .*contracts\\/excluded\\/Only\\.sol`,
+          `EIP-712 type \`NeedsExcluded\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`OnlyExcluded\` in .*${pathPattern("contracts/excluded/Only.sol")}`,
         ),
       );
     });
@@ -380,7 +391,7 @@ describe("solidity-test/eip712-types", () => {
         results,
         TEST_INCLUDES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
         new RegExp(
-          `EIP-712 type \`Delegation\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`VendorPermit\` in .*node_modules\\/vendor-structs\\/src\\/Vendor\\.sol`,
+          `EIP-712 type \`Delegation\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`VendorPermit\` in .*${pathPattern("node_modules/vendor-structs/src/Vendor.sol")}`,
         ),
       );
     });
