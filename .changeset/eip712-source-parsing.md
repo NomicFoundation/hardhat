@@ -1,4 +1,5 @@
 ---
+# docs: https://github.com/NomicFoundation/hardhat-website/pull/364
 "@nomicfoundation/hardhat-errors": patch
 "hardhat": minor
 ---
