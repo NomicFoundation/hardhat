@@ -11,8 +11,8 @@ import {TransitiveClash} from "../contracts/conflict/TransitiveClash.sol";
 import {LedgerAHolder} from "../contracts/conflict/LedgerA.sol";
 import {LedgerBHolder} from "../contracts/conflict/LedgerB.sol";
 
-/// Every case reaches two declarations of one name and declares neither, so
-/// every lookup fails.
+// Every case reaches two declarations of one name and declares neither, so
+// every lookup fails.
 contract ConflictingStructsTest is Eip712Test {
   function test_twoContractsInOneFileDeclareTheName() public pure {
     vm.eip712HashType("Conflict");

@@ -12,15 +12,15 @@ interface Vm {
   ) external pure returns (bytes32 structHash);
 }
 
-/// The cheatcode handle and the assertion every EIP-712 case in this project
-/// is written against.
+// The cheatcode handle and the assertion every EIP-712 case in this project
+// is written against.
 abstract contract Eip712Test {
   Vm internal constant vm =
     Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
 
-  /// Reverts unless `typeName` hashes to the hash of `canonicalType`. Each
-  /// case spells that string out by hand, so the expectation does not come
-  /// from the collector.
+  // Reverts unless `typeName` hashes to the hash of `canonicalType`. Each
+  // case spells that string out by hand, so the expectation does not come
+  // from the collector.
   function assertTypeHash(
     string memory typeName,
     string memory canonicalType
