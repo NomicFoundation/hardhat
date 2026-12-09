@@ -1,5 +1,11 @@
 # @nomicfoundation/hardhat-utils
 
+## 5.4.0
+
+### Minor Changes
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`67dc2c7`](https://github.com/NomicFoundation/hardhat/commit/67dc2c7e268431109a7863f085e2f4cda123e360) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added `decodeAbiParameters` to ABI-decode values, like a function's return data.
+
 ## 5.3.0
 
 ### Minor Changes

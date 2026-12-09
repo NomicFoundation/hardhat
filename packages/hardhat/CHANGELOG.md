@@ -1,5 +1,29 @@
 # hardhat
 
+## 3.25.0
+
+### Minor Changes
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`f5e0cf0`](https://github.com/NomicFoundation/hardhat/commit/f5e0cf080597b1f6458e369fbeb41a4612ff1e98) Thanks [@Wodann](https://github.com/Wodann)! - Changed the EIP-712 cheatcodes to collect every struct a test source reaches through its imports. Breaking: `test.solidity.eip712Types.include` was removed and now fails validation, so use `exclude` to settle a name clash.
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`9a00d13`](https://github.com/NomicFoundation/hardhat/commit/9a00d1339bea0d82a77a381f1132e0df11cc9bc1) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added the `hhu` binary and the `hardhat utils` tasks, a set of small command-line utilities for ABI encoding, hashing, hex conversion, constants, and network queries. `hhu <namespace> <command>` is the same as `npx hardhat utils <namespace> <command>`. Projects or plugins that define their own `utils` task, or a global option named like a `utils` option or argument (such as `block` or `from`), need to rename it.
+
+### Patch Changes
+
+- [#8904](https://github.com/NomicFoundation/hardhat/pull/8904) [`87b091b`](https://github.com/NomicFoundation/hardhat/commit/87b091b5a7320cbe8c157e96b305f7e5b3c2a7b8) Thanks [@kanej](https://github.com/kanej)! - Widened the pragma of `hardhat/console.sol` to `<0.10.0`, so it can be imported from projects compiling with Solidity 0.9.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`f619028`](https://github.com/NomicFoundation/hardhat/commit/f6190284f2b2cc133e8f5ea450fa51fff8745782) Thanks [@Wodann](https://github.com/Wodann)! - Fixed `test --coverage` failing on projects compiled with Solidity 0.9, as the coverage library's pragma excluded it.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) - Thanks @anaPerezGhiglia! Added the Amsterdam hardfork activation on Hoodi, so it is inferred from the block timestamp when forking.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) - Thanks @anaPerezGhiglia! Removed the built-in chain configurations of the sunset OP Stack chains: Automata Mainnet, Lisk, Lisk Sepolia Testnet, Mint Mainnet, Polynomial, Redstone, Superseed and Xterio Chain (ETH).
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) Thanks [@Wodann](https://github.com/Wodann)! - Changed Solidity tests to disable inline configuration and the EIP-712 cheatcodes for the whole run, with a warning, when a selected suite was compiled with a Solidity version older than `0.8.0`.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.24.0
 
 ### Minor Changes

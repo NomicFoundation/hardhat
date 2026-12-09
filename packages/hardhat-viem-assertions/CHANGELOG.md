@@ -1,5 +1,17 @@
 # @nomicfoundation/hardhat-viem-assertions
 
+## 3.1.6
+
+### Patch Changes
+
+- [#8901](https://github.com/NomicFoundation/hardhat/pull/8901) [`b5a1d61`](https://github.com/NomicFoundation/hardhat/commit/b5a1d61b2b71b57c90839d1f811e6f71d4aa12c0) Thanks [@takinanton](https://github.com/takinanton)! - Compare addresses nested in arrays and structs case-insensitively in `emitWithArgs` and `revertWithCustomErrorWithArgs`.
+
+- [#8896](https://github.com/NomicFoundation/hardhat/pull/8896) [`0e65053`](https://github.com/NomicFoundation/hardhat/commit/0e65053124f6ac77ce0f9d24e77f61f9d841fdf1) Thanks [@takinanton](https://github.com/takinanton)! - Fixed `balancesHaveChanged` not adding the L1 data fee back to the sender's balance on OP chains.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
 ## 3.1.5
 
 ### Patch Changes

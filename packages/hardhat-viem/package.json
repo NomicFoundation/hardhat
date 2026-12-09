@@ -1,6 +1,6 @@
 {
   "name": "@nomicfoundation/hardhat-viem",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Hardhat plugin for viem",
   "homepage": "https://github.com/NomicFoundation/hardhat/tree/main/packages/hardhat-viem",
   "repository": {
@@ -60,8 +60,8 @@
     "viem": "^2.47.6"
   },
   "dependencies": {
-    "@nomicfoundation/hardhat-errors": "workspace:^3.0.15",
-    "@nomicfoundation/hardhat-utils": "workspace:^5.1.0"
+    "@nomicfoundation/hardhat-errors": "workspace:^3.2.0",
+    "@nomicfoundation/hardhat-utils": "workspace:^5.4.0"
   },
   "peerDependencies": {
     "hardhat": "workspace:^3.8.0",
