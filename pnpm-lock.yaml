@@ -348,8 +348,8 @@ importers:
   packages/hardhat:
     dependencies:
       '@nomicfoundation/edr':
-        specifier: 0.27.1
-        version: 0.27.1
+        specifier: 0.27.2
+        version: 0.27.2
       '@nomicfoundation/hardhat-errors':
         specifier: workspace:^3.1.3
         version: link:../hardhat-errors
@@ -2897,54 +2897,54 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@nomicfoundation/edr-darwin-arm64@0.27.1':
-    resolution: {integrity: sha512-wxUU9sgNivAIu9ULKBdTJNMS+bIEfZpYR3UJENcPOy2NXDiIDOAl8yJmFiidVjeHr7FT/R9rwtZFCuXRhAohaA==}
+  '@nomicfoundation/edr-darwin-arm64@0.27.2':
+    resolution: {integrity: sha512-iGoJHVU3U+X9lezto6bsiFeHKCy2SdjRo01ZyHxhzvq91P8hF5OpIZxtRtW3blNbFnzAq/BJXuAxNnCqpgJLFw==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [darwin]
 
-  '@nomicfoundation/edr-darwin-x64@0.27.1':
-    resolution: {integrity: sha512-qv0wNofI2jtJj0Muroh62WErOSCxFP9pPN+FxTM4LEccTGoFWjPFRLp/pRvYJhr7WPUHmk8J30rqEivAMnsy5A==}
+  '@nomicfoundation/edr-darwin-x64@0.27.2':
+    resolution: {integrity: sha512-WWYwlse79IFdlB2NgzNebV33pYID4l830dJO7Hv+x0lC88cBTaUBmSbuHQDDzrFqmt67UI0J8WphPwl1s+TbCA==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [darwin]
 
-  '@nomicfoundation/edr-linux-arm64-gnu@0.27.1':
-    resolution: {integrity: sha512-IAl/aNRVYWlJ42YbxeRdNjBoXn4JlVxE1ALLQpubwFWdHYmdm6u6OtCrWRqtCBvvTLwKg1vqNrq91F1IDxOPig==}
+  '@nomicfoundation/edr-linux-arm64-gnu@0.27.2':
+    resolution: {integrity: sha512-dFK2YxYZ9e9KwoFQyR9GEMP/SWYDspXC0gXupjlED+tXUk2Mj84vw+pVErHYJHZnRhxPvFo85FeXsXlTivuKIQ==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@nomicfoundation/edr-linux-arm64-musl@0.27.1':
-    resolution: {integrity: sha512-Bf4chMMvnBfERpHRhKgVJnzTN8+w24aaHBzyojHyOKKBtRX9Mr1Wou7VTVbhW1CBSL5G9ZWVALoJBU7YVdFpFA==}
+  '@nomicfoundation/edr-linux-arm64-musl@0.27.2':
+    resolution: {integrity: sha512-F/lFDj1pM58WuF6Y1eb2kXPo6X/Sd7s0hnfViyHbAk0pDUVF9+XmEE1T1mSkn2278GwTH8FLtPTeRS6OVDQs1Q==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@nomicfoundation/edr-linux-x64-gnu@0.27.1':
-    resolution: {integrity: sha512-TXy/h33swW8apTiIhyBe+yeGM3r1tvNGV175Ao0Wls8fZay2iysDgrDDKDNmuACsIxUO9PfxWpO1nozIk0/9lw==}
+  '@nomicfoundation/edr-linux-x64-gnu@0.27.2':
+    resolution: {integrity: sha512-i6ppEcbqDp3qxr2zmOs25pJH3RiF+A/yqEE+2tkxzFZ7Lf0+UWkzbPpZ/J6PgQYrhDfsuGGqniAuc0Q+4n9WYQ==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@nomicfoundation/edr-linux-x64-musl@0.27.1':
-    resolution: {integrity: sha512-aMmKSVdnFYSYAVJfzVFOrLBxh0wAqMlKJK0dNb+3WBE0rSck+qZMZR72vbQyHsVa096ww2VTptDFFcezsMxXbQ==}
+  '@nomicfoundation/edr-linux-x64-musl@0.27.2':
+    resolution: {integrity: sha512-PWJCUN7DKh/iA8LTBGZwEXliqDD8ge2SG0auA+cIEc4q6ABprmONHlRmpw81rFKkwcxResNswwUO3IJpE74dfQ==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@nomicfoundation/edr-win32-x64-msvc@0.27.1':
-    resolution: {integrity: sha512-Uh6mhRkj5LzGd6VlVN0SvjDcN+r1S0fdKTkirRmP3NbOXVcUlj46TmnqznuECw7ZFpfS5isJF3a1Ky8qpnPXMg==}
+  '@nomicfoundation/edr-win32-x64-msvc@0.27.2':
+    resolution: {integrity: sha512-LC6BHPtRq93cnbE+9z7hr7JPGGH8YnESX2sDCMGtPtpwpL0+0K9qYy4czupRN1j6HSrqJoj+VLrhjCLt2LbqGg==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [win32]
 
-  '@nomicfoundation/edr@0.27.1':
-    resolution: {integrity: sha512-JUhCRu5AXrjvpnvXXaRhvoKU9o2vJrEp5AgtumvcKvPHujn4eW0DtWIWSDvmZoMPqWLwt/gpNNqD2tbw0Ax66g==}
+  '@nomicfoundation/edr@0.27.2':
+    resolution: {integrity: sha512-pX2BrOZNmnedBVANJjNFDFPHf9H549SSqt2JHM6vttPvDM686QY5NuIubL3UwVMHRBwQgD90Dv4CZ/txvXtXfw==}
     engines: {node: '>= 22'}
 
   '@nomicfoundation/solidity-analyzer-darwin-arm64@0.1.2':
@@ -8055,36 +8055,36 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.1
 
-  '@nomicfoundation/edr-darwin-arm64@0.27.1':
+  '@nomicfoundation/edr-darwin-arm64@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-darwin-x64@0.27.1':
+  '@nomicfoundation/edr-darwin-x64@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-arm64-gnu@0.27.1':
+  '@nomicfoundation/edr-linux-arm64-gnu@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-arm64-musl@0.27.1':
+  '@nomicfoundation/edr-linux-arm64-musl@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-x64-gnu@0.27.1':
+  '@nomicfoundation/edr-linux-x64-gnu@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-x64-musl@0.27.1':
+  '@nomicfoundation/edr-linux-x64-musl@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-win32-x64-msvc@0.27.1':
+  '@nomicfoundation/edr-win32-x64-msvc@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr@0.27.1':
+  '@nomicfoundation/edr@0.27.2':
     optionalDependencies:
-      '@nomicfoundation/edr-darwin-arm64': 0.27.1
-      '@nomicfoundation/edr-darwin-x64': 0.27.1
-      '@nomicfoundation/edr-linux-arm64-gnu': 0.27.1
-      '@nomicfoundation/edr-linux-arm64-musl': 0.27.1
-      '@nomicfoundation/edr-linux-x64-gnu': 0.27.1
-      '@nomicfoundation/edr-linux-x64-musl': 0.27.1
-      '@nomicfoundation/edr-win32-x64-msvc': 0.27.1
+      '@nomicfoundation/edr-darwin-arm64': 0.27.2
+      '@nomicfoundation/edr-darwin-x64': 0.27.2
+      '@nomicfoundation/edr-linux-arm64-gnu': 0.27.2
+      '@nomicfoundation/edr-linux-arm64-musl': 0.27.2
+      '@nomicfoundation/edr-linux-x64-gnu': 0.27.2
+      '@nomicfoundation/edr-linux-x64-musl': 0.27.2
+      '@nomicfoundation/edr-win32-x64-msvc': 0.27.2
 
   '@nomicfoundation/solidity-analyzer-darwin-arm64@0.1.2':
     optional: true
