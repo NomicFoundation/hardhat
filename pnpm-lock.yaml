@@ -187,7 +187,7 @@ importers:
     devDependencies:
       '@changesets/changelog-github':
         specifier: ^0.7.0
-        version: 0.7.0(encoding@0.1.13)
+        version: 0.7.0
       '@changesets/cli':
         specifier: ^2.31.1
         version: 2.31.1(@types/node@24.19.2)
@@ -208,7 +208,7 @@ importers:
         version: 6.0.3
       verdaccio:
         specifier: ^6.8.0
-        version: 6.11.4(encoding@0.1.13)(supports-color@8.1.1)(typanion@3.14.0)
+        version: 6.11.4(supports-color@8.1.1)(typanion@3.14.0)
 
   packages/config:
     devDependencies:
@@ -348,8 +348,8 @@ importers:
   packages/hardhat:
     dependencies:
       '@nomicfoundation/edr':
-        specifier: 0.26.0
-        version: 0.26.0
+        specifier: 0.27.2
+        version: 0.27.2
       '@nomicfoundation/hardhat-errors':
         specifier: workspace:^3.1.3
         version: link:../hardhat-errors
@@ -2897,54 +2897,54 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@nomicfoundation/edr-darwin-arm64@0.26.0':
-    resolution: {integrity: sha512-FgK0BmUtWXX6K16I41hgS6s3MXxFxMRWZIbP1iWbKzYNSP2k5ukYatLiUWZefCBfm2krKBMhm0RKEzBc6+p+jw==}
+  '@nomicfoundation/edr-darwin-arm64@0.27.2':
+    resolution: {integrity: sha512-iGoJHVU3U+X9lezto6bsiFeHKCy2SdjRo01ZyHxhzvq91P8hF5OpIZxtRtW3blNbFnzAq/BJXuAxNnCqpgJLFw==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [darwin]
 
-  '@nomicfoundation/edr-darwin-x64@0.26.0':
-    resolution: {integrity: sha512-19JR69RN/ey5ACVG/q88vA2IGRES3pqVNwTjcP78Ekc//AtxfBuxD1kTRKuYv5ikfAGhhGKjzakcCNt5cXQ7lg==}
+  '@nomicfoundation/edr-darwin-x64@0.27.2':
+    resolution: {integrity: sha512-WWYwlse79IFdlB2NgzNebV33pYID4l830dJO7Hv+x0lC88cBTaUBmSbuHQDDzrFqmt67UI0J8WphPwl1s+TbCA==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [darwin]
 
-  '@nomicfoundation/edr-linux-arm64-gnu@0.26.0':
-    resolution: {integrity: sha512-oQAuKsfQEzrQ7pRvCRvr3nb5xTL/z3ODk/T9J6qr6GvCsCX9Kj5OvpyQmCYTGJktWhOSeWdg3V53EDLU6U9BzA==}
+  '@nomicfoundation/edr-linux-arm64-gnu@0.27.2':
+    resolution: {integrity: sha512-dFK2YxYZ9e9KwoFQyR9GEMP/SWYDspXC0gXupjlED+tXUk2Mj84vw+pVErHYJHZnRhxPvFo85FeXsXlTivuKIQ==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@nomicfoundation/edr-linux-arm64-musl@0.26.0':
-    resolution: {integrity: sha512-Dx5SxM4R3UWaSRNZEjS2Q/DzDSThj33tWg3IplJPRsiuONKqUK6puHBzXLFnOJqUjYzI3P6uRy4xWzW8BjBfcw==}
+  '@nomicfoundation/edr-linux-arm64-musl@0.27.2':
+    resolution: {integrity: sha512-F/lFDj1pM58WuF6Y1eb2kXPo6X/Sd7s0hnfViyHbAk0pDUVF9+XmEE1T1mSkn2278GwTH8FLtPTeRS6OVDQs1Q==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@nomicfoundation/edr-linux-x64-gnu@0.26.0':
-    resolution: {integrity: sha512-9Mh3Niq/CzVQOebB67z+dVFtlrQTggdvTD0V1hgpyjC1STKDXq06JzIoklbCbDoPXXzXteWa8iUhnwjeB49COw==}
+  '@nomicfoundation/edr-linux-x64-gnu@0.27.2':
+    resolution: {integrity: sha512-i6ppEcbqDp3qxr2zmOs25pJH3RiF+A/yqEE+2tkxzFZ7Lf0+UWkzbPpZ/J6PgQYrhDfsuGGqniAuc0Q+4n9WYQ==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@nomicfoundation/edr-linux-x64-musl@0.26.0':
-    resolution: {integrity: sha512-/IX6Dt8YROp0lX8URcLkWrhxdTLMi8eZZTdp1AQf6hFwW1Q72epKCrz86pscfyhVrX33ccYWiDe1PlxRFQAj4Q==}
+  '@nomicfoundation/edr-linux-x64-musl@0.27.2':
+    resolution: {integrity: sha512-PWJCUN7DKh/iA8LTBGZwEXliqDD8ge2SG0auA+cIEc4q6ABprmONHlRmpw81rFKkwcxResNswwUO3IJpE74dfQ==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@nomicfoundation/edr-win32-x64-msvc@0.26.0':
-    resolution: {integrity: sha512-Fqnpqf2z4GKyXDWqJfDYUYyDsWkuLCJ0cdJ7t93OT3A5PooNixtpI8um9HM8yHkqxPeel9Ruy8vvcIcBEXgoIw==}
+  '@nomicfoundation/edr-win32-x64-msvc@0.27.2':
+    resolution: {integrity: sha512-LC6BHPtRq93cnbE+9z7hr7JPGGH8YnESX2sDCMGtPtpwpL0+0K9qYy4czupRN1j6HSrqJoj+VLrhjCLt2LbqGg==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [win32]
 
-  '@nomicfoundation/edr@0.26.0':
-    resolution: {integrity: sha512-KRsXuAejPwkOYfuoTYpEJzIvzjbqwXrHcEzUJCKe2I4qz3uZ2/9rY0l25rA+yLf4oGMCKlXfuORKmzZHWsPZAg==}
+  '@nomicfoundation/edr@0.27.2':
+    resolution: {integrity: sha512-pX2BrOZNmnedBVANJjNFDFPHf9H549SSqt2JHM6vttPvDM686QY5NuIubL3UwVMHRBwQgD90Dv4CZ/txvXtXfw==}
     engines: {node: '>= 22'}
 
   '@nomicfoundation/solidity-analyzer-darwin-arm64@0.1.2':
@@ -4537,9 +4537,6 @@ packages:
   encodeurl@2.0.0:
     resolution: {integrity: sha512-Q0n9HRi4m6JuGIV1eFlmvJB7ZEVxu93IrMyiMsGC0lrMJMWzRgx6WGquyfQgZVb31vhGgXnfmPNNXmxnOkRBrg==}
     engines: {node: '>= 0.8'}
-
-  encoding@0.1.13:
-    resolution: {integrity: sha512-ETBauow1T35Y/WZMkio9jiM0Z5xjHHmJ4XmjZOq1l/dXz3lr2sRn87nJy20RupqSh1F2m3HHPSp8ShIPQJrJ3A==}
 
   end-of-stream@1.4.5:
     resolution: {integrity: sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==}
@@ -7115,9 +7112,9 @@ snapshots:
     dependencies:
       '@changesets/types': 6.1.0
 
-  '@changesets/changelog-github@0.7.0(encoding@0.1.13)':
+  '@changesets/changelog-github@0.7.0':
     dependencies:
-      '@changesets/get-github-info': 0.8.0(encoding@0.1.13)
+      '@changesets/get-github-info': 0.8.0
       '@changesets/types': 6.1.0
       dotenv: 8.6.0
     transitivePeerDependencies:
@@ -7176,10 +7173,10 @@ snapshots:
       picocolors: 1.1.1
       semver: 7.8.6
 
-  '@changesets/get-github-info@0.8.0(encoding@0.1.13)':
+  '@changesets/get-github-info@0.8.0':
     dependencies:
       dataloader: 1.4.0
-      node-fetch: 2.7.0(encoding@0.1.13)
+      node-fetch: 2.7.0
     transitivePeerDependencies:
       - encoding
 
@@ -8058,36 +8055,36 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.1
 
-  '@nomicfoundation/edr-darwin-arm64@0.26.0':
+  '@nomicfoundation/edr-darwin-arm64@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-darwin-x64@0.26.0':
+  '@nomicfoundation/edr-darwin-x64@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-arm64-gnu@0.26.0':
+  '@nomicfoundation/edr-linux-arm64-gnu@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-arm64-musl@0.26.0':
+  '@nomicfoundation/edr-linux-arm64-musl@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-x64-gnu@0.26.0':
+  '@nomicfoundation/edr-linux-x64-gnu@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-linux-x64-musl@0.26.0':
+  '@nomicfoundation/edr-linux-x64-musl@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr-win32-x64-msvc@0.26.0':
+  '@nomicfoundation/edr-win32-x64-msvc@0.27.2':
     optional: true
 
-  '@nomicfoundation/edr@0.26.0':
+  '@nomicfoundation/edr@0.27.2':
     optionalDependencies:
-      '@nomicfoundation/edr-darwin-arm64': 0.26.0
-      '@nomicfoundation/edr-darwin-x64': 0.26.0
-      '@nomicfoundation/edr-linux-arm64-gnu': 0.26.0
-      '@nomicfoundation/edr-linux-arm64-musl': 0.26.0
-      '@nomicfoundation/edr-linux-x64-gnu': 0.26.0
-      '@nomicfoundation/edr-linux-x64-musl': 0.26.0
-      '@nomicfoundation/edr-win32-x64-msvc': 0.26.0
+      '@nomicfoundation/edr-darwin-arm64': 0.27.2
+      '@nomicfoundation/edr-darwin-x64': 0.27.2
+      '@nomicfoundation/edr-linux-arm64-gnu': 0.27.2
+      '@nomicfoundation/edr-linux-arm64-musl': 0.27.2
+      '@nomicfoundation/edr-linux-x64-gnu': 0.27.2
+      '@nomicfoundation/edr-linux-x64-musl': 0.27.2
+      '@nomicfoundation/edr-win32-x64-msvc': 0.27.2
 
   '@nomicfoundation/solidity-analyzer-darwin-arm64@0.1.2':
     optional: true
@@ -9773,11 +9770,6 @@ snapshots:
 
   encodeurl@2.0.0: {}
 
-  encoding@0.1.13:
-    dependencies:
-      iconv-lite: 0.6.3
-    optional: true
-
   end-of-stream@1.4.5:
     dependencies:
       once: 1.4.0
@@ -11139,17 +11131,13 @@ snapshots:
       object.entries: 1.1.9
       semver: 6.3.1
 
-  node-fetch@2.6.7(encoding@0.1.13):
+  node-fetch@2.6.7:
     dependencies:
       whatwg-url: 5.0.0
-    optionalDependencies:
-      encoding: 0.1.13
 
-  node-fetch@2.7.0(encoding@0.1.13):
+  node-fetch@2.7.0:
     dependencies:
       whatwg-url: 5.0.0
-    optionalDependencies:
-      encoding: 0.1.13
 
   node-gyp-build@4.8.4: {}
 
@@ -12310,13 +12298,13 @@ snapshots:
 
   vary@1.1.2: {}
 
-  verdaccio-audit@13.1.9(encoding@0.1.13)(supports-color@8.1.1):
+  verdaccio-audit@13.1.9(supports-color@8.1.1):
     dependencies:
       '@verdaccio/config': 8.4.1(supports-color@8.1.1)
       '@verdaccio/core': 8.4.1
       express: 4.22.3(supports-color@8.1.1)
       https-proxy-agent: 5.0.1(supports-color@8.1.1)
-      node-fetch: 2.6.7(encoding@0.1.13)
+      node-fetch: 2.6.7
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -12333,7 +12321,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  verdaccio@6.11.4(encoding@0.1.13)(supports-color@8.1.1)(typanion@3.14.0):
+  verdaccio@6.11.4(supports-color@8.1.1)(typanion@3.14.0):
     dependencies:
       '@cypress/request': 4.0.1
       '@verdaccio/auth': 8.1.8(supports-color@8.1.1)
@@ -12363,7 +12351,7 @@ snapshots:
       lru-cache: 7.18.3
       mime: 3.0.0
       semver: 7.8.6
-      verdaccio-audit: 13.1.9(encoding@0.1.13)(supports-color@8.1.1)
+      verdaccio-audit: 13.1.9(supports-color@8.1.1)
       verdaccio-htpasswd: 13.1.8(supports-color@8.1.1)
     transitivePeerDependencies:
       - bare-abort-controller
