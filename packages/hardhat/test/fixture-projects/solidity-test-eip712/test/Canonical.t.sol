@@ -26,7 +26,7 @@ contract CanonicalTypesTest is Eip712Test {
     assertTypeHash("Person", PERSON_HEAD);
   }
 
-  function test_inlinesADependencyNamedTwiceOnlyOnce() public pure {
+  function test_includesADependencyNamedTwiceOnlyOnce() public pure {
     assertTypeHash(
       "Mail",
       string.concat(
@@ -47,7 +47,7 @@ contract CanonicalTypesTest is Eip712Test {
     );
   }
 
-  function test_inlinesTransitiveDependencies() public pure {
+  function test_includesTransitiveDependencies() public pure {
     assertTypeHash(
       "Envelope",
       string.concat(

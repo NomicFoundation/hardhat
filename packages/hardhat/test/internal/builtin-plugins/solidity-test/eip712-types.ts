@@ -41,8 +41,8 @@ const TEST_A_STRUCT_THE_TEST_SOURCE_ITSELF_DECLARES =
   "test_aStructTheTestSourceItselfDeclares()";
 const TEST_COLLECTS_A_STRUCT_FROM_A_PACKAGE_DEPENDENCY =
   "test_collectsAStructFromAPackageDependency()";
-const TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY =
-  "test_inlinesADependencyFromAPackageDependency()";
+const TEST_INCLUDES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY =
+  "test_includesADependencyFromAPackageDependency()";
 
 // Reason fragments shared by more than one case.
 const REASON_DECLARED_ONLY_IN_EXCLUDED_FILE =
@@ -144,16 +144,16 @@ describe("solidity-test/eip712-types", () => {
       assertPassed(results, "test_emitsASingleHeadForAPrimitivesOnlyStruct()");
     });
 
-    it("inlines a dependency named twice only once", () => {
-      assertPassed(results, "test_inlinesADependencyNamedTwiceOnlyOnce()");
+    it("includes a dependency named twice only once", () => {
+      assertPassed(results, "test_includesADependencyNamedTwiceOnlyOnce()");
     });
 
     it("sorts dependencies by name", () => {
       assertPassed(results, "test_sortsDependenciesByName()");
     });
 
-    it("inlines transitive dependencies", () => {
-      assertPassed(results, "test_inlinesTransitiveDependencies()");
+    it("includes transitive dependencies", () => {
+      assertPassed(results, "test_includesTransitiveDependencies()");
     });
 
     it("treats an array of structs as a dependency", () => {
@@ -194,10 +194,10 @@ describe("solidity-test/eip712-types", () => {
       assertPassed(results, TEST_COLLECTS_A_STRUCT_FROM_A_PACKAGE_DEPENDENCY);
     });
 
-    it("inlines a dependency from a package dependency", () => {
+    it("includes a dependency from a package dependency", () => {
       assertPassed(
         results,
-        TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
+        TEST_INCLUDES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
       );
     });
 
@@ -205,7 +205,7 @@ describe("solidity-test/eip712-types", () => {
       assertPassed(results, "test_collapsesIdenticalDeclarationsOfOneName()");
     });
 
-    it("collects a struct only one unexcluded file declares", () => {
+    it("collects a struct only one non-excluded file declares", () => {
       assertPassed(results, TEST_THE_ONLY_FILE_DECLARING_THE_NAME);
     });
 
@@ -378,7 +378,7 @@ describe("solidity-test/eip712-types", () => {
     it("fails a struct depending on the excluded package's", () => {
       assertFailedWith(
         results,
-        TEST_INLINES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
+        TEST_INCLUDES_A_DEPENDENCY_FROM_A_PACKAGE_DEPENDENCY,
         new RegExp(
           `EIP-712 type \`Delegation\` cannot be used: ${REASON_REFERENCES_TYPE_IN_EXCLUDED_FILE} \`VendorPermit\` in .*node_modules\\/vendor-structs\\/src\\/Vendor\\.sol`,
         ),

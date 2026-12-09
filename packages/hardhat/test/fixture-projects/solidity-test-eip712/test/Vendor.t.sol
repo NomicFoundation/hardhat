@@ -9,7 +9,7 @@ contract VendorStructsTest is Eip712Test {
     assertTypeHash("VendorPermit", "VendorPermit(address spender,uint256 nonce)");
   }
 
-  function test_inlinesADependencyFromAPackageDependency() public pure {
+  function test_includesADependencyFromAPackageDependency() public pure {
     assertTypeHash(
       "Delegation",
       "Delegation(VendorPermit permit,uint256 expiry)"
