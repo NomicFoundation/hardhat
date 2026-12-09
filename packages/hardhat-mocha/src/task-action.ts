@@ -6,7 +6,10 @@ import type { MochaOptions } from "mocha";
 
 import { resolve as pathResolve } from "node:path";
 
-import { HardhatError } from "@nomicfoundation/hardhat-errors";
+import {
+  HardhatError,
+  assertHardhatInvariant,
+} from "@nomicfoundation/hardhat-errors";
 import { createDebug } from "@nomicfoundation/hardhat-utils/debug";
 import { setGlobalOptionsAsEnvVariables } from "@nomicfoundation/hardhat-utils/env";
 import { getAllFilesMatching } from "@nomicfoundation/hardhat-utils/fs";
@@ -201,11 +204,12 @@ const testWithHardhat: NewTaskActionFunction<TestActionArguments> = async (
     async () => {},
   );
 
-  let total = 0;
-  const testFailures = await new Promise<number>((resolve) => {
-    const runner = mocha.run(resolve);
-    total = runner.total;
-  });
+  const { promise, resolve } = Promise.withResolvers<number>();
+  const runner = mocha.run(resolve);
+  // The callback includes failures that don't emit a test event, e.g. failZero.
+  const testFailures = await promise;
+  const stats = runner.stats;
+  assertHardhatInvariant(stats !== undefined, "Mocha runner stats are missing");
 
   perf.endPhase("Test execution");
   perf.startPhase("Reporting");
@@ -237,8 +241,8 @@ const testWithHardhat: NewTaskActionFunction<TestActionArguments> = async (
   const result: TestRunResult = {
     summary: {
       failed: testFailures,
-      passed: total - testFailures,
-      skipped: 0,
+      passed: stats.passes,
+      skipped: stats.pending,
       todo: 0,
     },
   };
