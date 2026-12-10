@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 
 import {
   copyRequest,
+  formatBlock,
   getRpcTransaction,
 } from "../src/internal/ethers-utils/ethers-utils.js";
-
 const TO = "0x2a97a65d5673a2c61e95ce33cecadf24f654f96d";
 const BLOB = `0x${"ab".repeat(32)}`;
 const COMMITMENT = `0x${"cd".repeat(48)}`;
@@ -18,6 +18,40 @@ const kzg = {
 };
 
 describe("ethers-utils", () => {
+  describe("formatBlock", () => {
+    const baseBlock = {
+      hash: `0x${"11".repeat(32)}`,
+      parentHash: `0x${"22".repeat(32)}`,
+      number: "0x164",
+      nonce: "0x0000000000000000",
+      difficulty: "0x20000",
+      gasLimit: "0x29b92700",
+      gasUsed: "0xc7c6b",
+      miner: "0x0000000000000000000000000000000000000000",
+      extraData: "0x",
+      transactions: [],
+    };
+
+    it("should keep second-resolution timestamps", () => {
+      const block = formatBlock({
+        ...baseBlock,
+        timestamp: "0x690144a0", // 1761690784 seconds
+      });
+
+      assert.equal(block.timestamp, 1761690784);
+    });
+
+    it("should convert nanosecond timestamps that overflow getNumber", () => {
+      // GoQuorum Raft example from #7622
+      const block = formatBlock({
+        ...baseBlock,
+        timestamp: "0x187174c6515d89a4", // 1761317324396005796 ns
+      });
+
+      assert.equal(block.timestamp, 1761317324);
+    });
+  });
+
   describe("getRpcTransaction", () => {
     it("should forward the versioned hashes of a blob transaction, like ethers", () => {
       const rpcTx = getRpcTransaction({

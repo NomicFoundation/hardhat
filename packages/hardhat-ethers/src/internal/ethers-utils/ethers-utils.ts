@@ -163,12 +163,39 @@ export function formatBlock(value: any): BlockParams {
   return result;
 }
 
+/**
+ * Formats a block timestamp as unix seconds.
+ *
+ * Some EVMs (notably GoQuorum Raft) report block timestamps in nanoseconds.
+ * Those values overflow `Number.MAX_SAFE_INTEGER` and fail ethers' `getNumber`.
+ * When that happens, convert nanoseconds to seconds so `Block.timestamp` stays
+ * a usable `number`.
+ */
+function formatBlockTimestamp(value: any): number {
+  try {
+    return getNumber(value);
+  } catch (error) {
+    let asBigInt: bigint;
+    try {
+      asBigInt = getBigInt(value);
+    } catch {
+      throw error;
+    }
+
+    if (asBigInt > BigInt(Number.MAX_SAFE_INTEGER)) {
+      return getNumber(asBigInt / 1_000_000_000n);
+    }
+
+    throw error;
+  }
+}
+
 const _formatBlock = object({
   hash: allowNull(formatHash),
   parentHash: formatHash,
   number: getNumber,
 
-  timestamp: getNumber,
+  timestamp: formatBlockTimestamp,
   nonce: allowNull(formatData),
   difficulty: getBigInt,
 
@@ -180,7 +207,6 @@ const _formatBlock = object({
 
   baseFeePerGas: allowNull(getBigInt),
 });
-
 function object(
   format: Record<string, FormatFunc>,
   altNames?: Record<string, string[]>,
