@@ -207,6 +207,89 @@ describe("config validation", () => {
     );
   });
 
+  it("should accept a positive integer `fuzz.workers`", async () => {
+    const hre = await createHardhatRuntimeEnvironment({
+      test: {
+        solidity: {
+          fuzz: { workers: 1 },
+        },
+      },
+    });
+
+    assert.equal(hre.config.test.solidity.profiles.default.fuzz.workers, 1);
+  });
+
+  it("should reject a `fuzz.workers` that isn't a positive integer", async () => {
+    for (const [workers, message] of [
+      [0, "Number must be greater than 0"],
+      [-1, "Number must be greater than 0"],
+      [1.5, "Expected integer, received float"],
+    ] as const) {
+      const userConfig: HardhatUserConfig = {
+        test: {
+          solidity: {
+            fuzz: { workers },
+          },
+        },
+      };
+
+      await assertRejectsWithHardhatError(
+        createHardhatRuntimeEnvironment(userConfig),
+        HardhatError.ERRORS.CORE.GENERAL.INVALID_CONFIG,
+        {
+          errors: `\t* Config error in config.test.solidity.fuzz.workers: ${message}`,
+        },
+      );
+    }
+  });
+
+  it("should reject the removed `fuzz.failurePersistFile` field", async () => {
+    const userConfig: HardhatUserConfig = {
+      test: {
+        solidity: {
+          /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+            -- intentionally violating the types for the test */
+          fuzz: { failurePersistFile: "failures" } as any,
+        },
+      },
+    };
+
+    await assertRejectsWithHardhatError(
+      createHardhatRuntimeEnvironment(userConfig),
+      HardhatError.ERRORS.CORE.GENERAL.INVALID_CONFIG,
+      {
+        errors:
+          "\t* Config error in config.test.solidity.fuzz.failurePersistFile: This field was removed, as failures are now persisted as one file per test in `failurePersistDir`",
+      },
+    );
+  });
+
+  it("should reject the removed `fuzz.failurePersistFile` field in a profile", async () => {
+    const userConfig: HardhatUserConfig = {
+      test: {
+        solidity: {
+          profiles: {
+            default: {},
+            ci: {
+              /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+                -- intentionally violating the types for the test */
+              fuzz: { failurePersistFile: "failures" } as any,
+            },
+          },
+        },
+      },
+    };
+
+    await assertRejectsWithHardhatError(
+      createHardhatRuntimeEnvironment(userConfig),
+      HardhatError.ERRORS.CORE.GENERAL.INVALID_CONFIG,
+      {
+        errors:
+          "\t* Config error in config.test.solidity.profiles.ci.fuzz.failurePersistFile: This field was removed, as failures are now persisted as one file per test in `failurePersistDir`",
+      },
+    );
+  });
+
   it("should reject bigint invariant timeouts that cannot be represented as safe numbers", async () => {
     const userConfig: HardhatUserConfig = {
       test: {
@@ -245,6 +328,41 @@ describe("config validation", () => {
       {
         errors:
           "\t* Config error in config.test.solidity.memoryLimit: Expected a nonnegative safe int or a nonnegative bigint",
+      },
+    );
+  });
+
+  it("should accept `eip712Types.exclude`", async () => {
+    const hre = await createHardhatRuntimeEnvironment({
+      test: {
+        solidity: {
+          eip712Types: { exclude: ["contracts/vendor/**"] },
+        },
+      },
+    });
+
+    assert.deepEqual(hre.config.test.solidity.profiles.default.eip712Types, {
+      exclude: ["contracts/vendor/**"],
+    });
+  });
+
+  it("should reject a leftover `eip712Types.include`", async () => {
+    const userConfig: HardhatUserConfig = {
+      test: {
+        /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+          -- intentionally violating the types for the test */
+        solidity: {
+          eip712Types: { include: ["contracts/**"] },
+        } as any,
+      },
+    };
+
+    await assertRejectsWithHardhatError(
+      createHardhatRuntimeEnvironment(userConfig),
+      HardhatError.ERRORS.CORE.GENERAL.INVALID_CONFIG,
+      {
+        errors:
+          "\t* Config error in config.test.solidity.eip712Types.include: `include` is no longer supported. Every struct that a test source reaches is collected, so use `exclude` to keep a file out",
       },
     );
   });

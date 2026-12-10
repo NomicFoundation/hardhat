@@ -163,6 +163,14 @@ export const builtinChains: ChainConfig[] = [
     },
   },
   {
+    network: "baseSepolia",
+    chainId: 84532,
+    urls: {
+      apiURL: "https://api-sepolia.basescan.org/api",
+      browserURL: "https://sepolia.basescan.org",
+    },
+  },
+  {
     network: "chiado",
     chainId: 10200,
     urls: {

@@ -1,5 +1,83 @@
 # hardhat
 
+## 3.25.0
+
+### Minor Changes
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`f5e0cf0`](https://github.com/NomicFoundation/hardhat/commit/f5e0cf080597b1f6458e369fbeb41a4612ff1e98) Thanks [@Wodann](https://github.com/Wodann)! - Changed the EIP-712 cheatcodes to collect every struct a test source reaches through its imports. Breaking: `test.solidity.eip712Types.include` was removed and now fails validation, so use `exclude` to settle a name clash.
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`9a00d13`](https://github.com/NomicFoundation/hardhat/commit/9a00d1339bea0d82a77a381f1132e0df11cc9bc1) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added the `hhu` binary and the `hardhat utils` tasks, a set of small command-line utilities for ABI encoding, hashing, hex conversion, constants, and network queries. `hhu <namespace> <command>` is the same as `npx hardhat utils <namespace> <command>`. Projects or plugins that define their own `utils` task, or a global option named like a `utils` option or argument (such as `block` or `from`), need to rename it.
+
+### Patch Changes
+
+- [#8904](https://github.com/NomicFoundation/hardhat/pull/8904) [`87b091b`](https://github.com/NomicFoundation/hardhat/commit/87b091b5a7320cbe8c157e96b305f7e5b3c2a7b8) Thanks [@kanej](https://github.com/kanej)! - Widened the pragma of `hardhat/console.sol` to `<0.10.0`, so it can be imported from projects compiling with Solidity 0.9.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`f619028`](https://github.com/NomicFoundation/hardhat/commit/f6190284f2b2cc133e8f5ea450fa51fff8745782) Thanks [@Wodann](https://github.com/Wodann)! - Fixed `test --coverage` failing on projects compiled with Solidity 0.9, as the coverage library's pragma excluded it.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) - Thanks @anaPerezGhiglia! Added the Amsterdam hardfork activation on Hoodi, so it is inferred from the block timestamp when forking.
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) - Thanks @anaPerezGhiglia! Removed the built-in chain configurations of the sunset OP Stack chains: Automata Mainnet, Lisk, Lisk Sepolia Testnet, Mint Mainnet, Polynomial, Redstone, Superseed and Xterio Chain (ETH).
+
+- [#8650](https://github.com/NomicFoundation/hardhat/pull/8650) [`05d29fd`](https://github.com/NomicFoundation/hardhat/commit/05d29fd33bca56d89f6cd8827ded6281e8303845) Thanks [@Wodann](https://github.com/Wodann)! - Changed Solidity tests to disable inline configuration and the EIP-712 cheatcodes for the whole run, with a warning, when a selected suite was compiled with a Solidity version older than `0.8.0`.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
+## 3.24.0
+
+### Minor Changes
+
+- [#8887](https://github.com/NomicFoundation/hardhat/pull/8887) [`8df3b12`](https://github.com/NomicFoundation/hardhat/commit/8df3b12e634f2238fa08e49264082af0c013ac8e) Thanks [@Amxx](https://github.com/Amxx)! - Added support for solc prereleases (e.g. `0.9.0-pre.1`). A prerelease is only used when its full version is set explicitly in the Solidity config, and is matched against version pragmas the same way solc does: as lower than the release it precedes.
+
+### Patch Changes
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.3.0
+
+## 3.23.0
+
+### Minor Changes
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! BREAKING CHANGE: Removed the `failurePersistFile` Solidity fuzz option, and setting it is now a config error. When `failurePersistDir` is set, failures are persisted under `failures`.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! BREAKING CHANGE: `maxTestRejects: 0` now disables the `vm.assume` reject limit in Solidity fuzz tests, instead of failing on the first rejected input, and requires a fuzz `timeout`.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! Support parallel workers for Solidity fuzz tests.
+
+- [#8856](https://github.com/NomicFoundation/hardhat/pull/8856) [`382a84b`](https://github.com/NomicFoundation/hardhat/commit/382a84b5362a3908644a7c80608a2800bf305e3d) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - The project templates have been updated to Solidity 0.8.39.
+
+### Patch Changes
+
+- [#8866](https://github.com/NomicFoundation/hardhat/pull/8866) [`3a4f851`](https://github.com/NomicFoundation/hardhat/commit/3a4f85177391be038db0498567747c156eb91918) Thanks [@hehuanlu](https://github.com/hehuanlu)! - Fixed built-in CLI options after `--` being interpreted by Hardhat instead of being passed to a task as positional arguments.
+
+- [#8847](https://github.com/NomicFoundation/hardhat/pull/8847) [`047d824`](https://github.com/NomicFoundation/hardhat/commit/047d8243a6c9d3c6b4159dc20691977ad3adb2fa) Thanks [@unixglo](https://github.com/unixglo)! - Fixed JSON-RPC server shutdown hanging when WebSocket clients remain connected.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) Thanks [@kanej](https://github.com/kanej)! - Upgraded EDR to v0.26.0.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @anaPerezGhiglia! Fixed `eth_estimateGas` over-estimating at historical blocks on forked chains whose hardfork differs from the configured one.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @anaPerezGhiglia! Fixed blocks mined on a fork using default blob and base fee parameters instead of the forked chain's when the configured `chainId` differs from the remote chain's.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! Changed Solidity fuzz inputs rejected by `vm.assume` to no longer count towards `runs`.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! Changed Solidity fuzz tests to report the logs of the failing run even without `showLogs`.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! Changed Solidity fuzz failures to persist as one JSON counterexample per test, which is replayed first on the next run.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @popescuoctavian! Fixed the `vm.random*` cheatcodes repeating the same sequence in every fuzz run under a fixed `seed`.
+
+- [#8879](https://github.com/NomicFoundation/hardhat/pull/8879) [`130d561`](https://github.com/NomicFoundation/hardhat/commit/130d561d93c8b5a7521248848d982ae80909ddb3) - Thanks @nebasuke! Added coverage support for Solidity 0.8.36, 0.8.37 and 0.8.38.
+
+- [#8843](https://github.com/NomicFoundation/hardhat/pull/8843) [`1f080e4`](https://github.com/NomicFoundation/hardhat/commit/1f080e4dcc0e0ca582ef4fd7f113d3ad0b8965f2) Thanks [@aelmanaa](https://github.com/aelmanaa)! - Fixed local accounts signing `"0x"` data and messages as the byte `0x00` when an older `@nomicfoundation/hardhat-zod-utils` was installed ([#8790](https://github.com/NomicFoundation/hardhat/issues/8790)).
+
+- [#8861](https://github.com/NomicFoundation/hardhat/pull/8861) [`07daa72`](https://github.com/NomicFoundation/hardhat/commit/07daa72ef9e3c21d89a4d6886ed65f392cc5aee7) Thanks [@WillXing](https://github.com/WillXing)! - Fixed Solidity files that define no contract, like a file with only a pragma, being recompiled on every build.
+
+- [#8836](https://github.com/NomicFoundation/hardhat/pull/8836) [`7a57fa3`](https://github.com/NomicFoundation/hardhat/commit/7a57fa3dff0c11c8d162c45d9ba14e405055d287) Thanks [@Iamsohungrynow](https://github.com/Iamsohungrynow)! - Fixed `paths.tests.solidity` not being validated, so a value that isn't a string is now reported as an `HHE15` config error.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.2.0
+
 ## 3.22.0
 
 ### Minor Changes

@@ -484,14 +484,15 @@ Please add the property "type" with the value "module" in your package.json to e
       GLOBAL_OPTION_ALREADY_DEFINED: {
         number: 14,
         messageTemplate:
-          'Plugin "{plugin}"" is trying to define the global option "{globalOption}" but it is already defined by plugin "{definedByPlugin}"',
+          'Plugin "{plugin}" is trying to define the global option "{globalOption}" but it is already defined by plugin "{definedByPlugin}"',
         websiteTitle: "Global option already defined",
         websiteDescription:
           "The global option is already defined by another plugin. Please ensure that global options are uniquely named to avoid conflicts.",
       },
       INVALID_CONFIG: {
         number: 15,
-        messageTemplate: `Invalid config:
+        messageTemplate: `Hardhat requires a valid hardhat.config.ts file to identify and execute all tasks.
+Hardhat couldn't run because the configuration is invalid:
 {errors}`,
         websiteTitle: "Invalid config",
         websiteDescription: `The configuration you provided is invalid. Please check the documentation to learn how to configure Hardhat correctly.`,
@@ -1310,6 +1311,14 @@ This validation happens locally, so it can reject transactions that your network
 
 Please double check your transactions' parameters.`,
       },
+      JSON_RPC_REQUEST_FAILED: {
+        number: 729,
+        messageTemplate: `The JSON-RPC request failed with error code {code}: {message}`,
+        websiteTitle: "JSON-RPC request failed",
+        websiteDescription: `The network returned an error for a JSON-RPC request, like an unknown method, invalid params or a reverted call, or the request didn't get a JSON-RPC response, like with a wrong URL or API key, which Hardhat reports with error code -1.
+
+Please double check the request and your networks config.`,
+      },
     },
     SOLIDITY_TESTS: {
       BUILD_INFO_NOT_FOUND_FOR_CONTRACT: {
@@ -1460,6 +1469,7 @@ Double-check the paths you are providing to the \`test solidity\` task.`,
           "Two distinct snapshot group names sanitize to the same on-disk filename. Rename one of the groups in your Solidity tests so they produce different filenames.",
       },
       EIP712_DUPLICATE_STRUCT_NAME: {
+        // [DEPRECATED]
         number: 818,
         messageTemplate: `Two different EIP-712 struct definitions named "{name}" were found:
 - {firstSource}
@@ -1486,6 +1496,7 @@ EIP-712 cheatcodes resolve types by name, so each struct name must have a single
           "The `--tolerance` option expects a non-negative finite number representing the allowed gas drift percentage.",
       },
       INVALID_INLINE_CONFIG: {
+        // [DEPRECATED]
         number: 821,
         messageTemplate: `Invalid inline test configuration:
 
@@ -1501,6 +1512,15 @@ EIP-712 cheatcodes resolve types by name, so each struct name must have a single
         websiteDescription: `The Solidity test profile you are trying to use is not defined in your Hardhat config.
 
 Declare it under \`test.solidity.profiles\`, or select one of the profiles you already declared.`,
+      },
+      TEST_SOURCE_COLLECTION_FAILED: {
+        number: 823,
+        messageTemplate: `Could not collect from the test sources:
+
+{errors}`,
+        websiteTitle: "Could not collect from the test sources",
+        websiteDescription:
+          "Your Solidity test sources are parsed to collect their inline test configuration and their EIP-712 struct definitions. The inline configuration lives in `forge-config:` / `hardhat-config:` NatSpec comments. The struct definitions serve the `eip712HashType` and `eip712HashStruct` cheatcodes. Fix the reported problems and run the tests again.",
       },
     },
     SOLIDITY: {

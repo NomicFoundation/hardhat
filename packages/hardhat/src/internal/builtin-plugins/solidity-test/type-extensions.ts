@@ -38,7 +38,6 @@ declare module "../../../types/test.js" {
 
   export interface SolidityTestFuzzUserConfig {
     failurePersistDir?: string;
-    failurePersistFile?: string;
     runs?: number;
     maxTestRejects?: number;
     seed?: string;
@@ -47,6 +46,7 @@ declare module "../../../types/test.js" {
     includePushBytes?: boolean;
     showLogs?: boolean;
     timeout?: number | bigint;
+    workers?: number;
   }
 
   export interface SolidityTestForkingUserConfig {
@@ -74,8 +74,16 @@ declare module "../../../types/test.js" {
     fuzz?: SolidityTestFuzzUserConfig;
     invariant?: SolidityTestInvariantUserConfig;
     forking?: SolidityTestForkingUserConfig;
+    /**
+     * Files to leave out of EIP-712 struct collection, which otherwise covers
+     * every struct a test source reaches through its imports. Use it to settle
+     * a clash between two reachable structs of the same name.
+     *
+     * Globs match source names: `contracts/Foo.sol` for a project file,
+     * `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Forward slashes, no leading `./` or `/`.
+     */
     eip712Types?: {
-      include?: string[];
       exclude?: string[];
     };
   }
@@ -115,7 +123,6 @@ declare module "../../../types/test.js" {
 
   export interface SolidityTestFuzzConfig {
     failurePersistDir?: string;
-    failurePersistFile?: string;
     runs?: number;
     maxTestRejects?: number;
     seed: string;
@@ -124,6 +131,7 @@ declare module "../../../types/test.js" {
     includePushBytes?: boolean;
     showLogs?: boolean;
     timeout?: number;
+    workers?: number;
   }
 
   export interface SolidityTestForkingConfig {
@@ -152,8 +160,16 @@ declare module "../../../types/test.js" {
     fuzz: SolidityTestFuzzConfig;
     invariant?: SolidityTestInvariantConfig;
     forking?: SolidityTestForkingConfig;
+    /**
+     * Files to leave out of EIP-712 struct collection, which otherwise covers
+     * every struct a test source reaches through its imports. Use it to settle
+     * a clash between two reachable structs of the same name.
+     *
+     * Globs match source names: `contracts/Foo.sol` for a project file,
+     * `npm/<package>@<version>/...` for a dependency, whichever package
+     * manager installed it. Forward slashes, no leading `./` or `/`.
+     */
     eip712Types: {
-      include: string[];
       exclude: string[];
     };
   }

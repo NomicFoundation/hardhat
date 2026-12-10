@@ -73,13 +73,6 @@ contract BTest {
               default: { version: "0.8.30", isolated: false },
             },
           },
-          test: {
-            solidity: {
-              eip712Types: {
-                include: ["contracts/**"],
-              },
-            },
-          },
         },
         {},
         _project.path,

@@ -6,6 +6,7 @@ import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { assertThrowsHardhatError } from "@nomicfoundation/hardhat-test-utils";
 
 import {
+  getEvmVersionFromSolcVersion,
   hasArm64MirrorBuild,
   hasOfficialArm64Build,
   missesSomeOfficialNativeBuilds,
@@ -78,6 +79,22 @@ describe("solc-info", () => {
     it("returns a boolean based on the platform", () => {
       const result = missesSomeOfficialNativeBuilds();
       assert.equal(result, os.platform() === "linux" && os.arch() === "arm64");
+    });
+  });
+
+  describe("getEvmVersionFromSolcVersion", () => {
+    it("returns the default evm version of a solc prerelease", () => {
+      assert.equal(getEvmVersionFromSolcVersion("0.8.35-pre.1"), "osaka");
+      assert.equal(getEvmVersionFromSolcVersion("0.9.0-pre.1"), "osaka");
+    });
+
+    it("returns a prerelease's own default, not its release's", () => {
+      assert.equal(getEvmVersionFromSolcVersion("0.8.31-pre.1"), "prague");
+      assert.equal(getEvmVersionFromSolcVersion("0.8.31"), "osaka");
+    });
+
+    it("returns undefined for an unknown prerelease", () => {
+      assert.equal(getEvmVersionFromSolcVersion("0.8.31-pre.2"), undefined);
     });
   });
 });

@@ -62,3 +62,7 @@ contract MockToken is TokenWithoutNameNorSymbol {
 }
 
 contract NotAToken {}
+
+contract TokenWithERC1155BalanceOf {
+  mapping(address => mapping(uint => uint)) public balanceOf;
+}

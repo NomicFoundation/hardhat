@@ -1,5 +1,18 @@
 # @nomicfoundation/hardhat-ethers-chai-matchers
 
+## 3.0.14
+
+### Patch Changes
+
+- [#8913](https://github.com/NomicFoundation/hardhat/pull/8913) [`e71b790`](https://github.com/NomicFoundation/hardhat/commit/e71b7900cecf4c623dc5c5be501588d52c4127b7) Thanks [@takinanton](https://github.com/takinanton)! - Match indexed `bytes` event arguments given as a `Uint8Array` in `.withArgs`.
+
+- [#8908](https://github.com/NomicFoundation/hardhat/pull/8908) [`e1a677a`](https://github.com/NomicFoundation/hardhat/commit/e1a677aacc1758129d1156d0b50818fbf1b64b48) Thanks [@takinanton](https://github.com/takinanton)! - Fixed `changeEtherBalance` and `changeEtherBalances` not adding the L1 data fee back to the sender's balance on OP chains.
+
+- [#8910](https://github.com/NomicFoundation/hardhat/pull/8910) [`049967c`](https://github.com/NomicFoundation/hardhat/commit/049967cc7c8dda0e1e4d728f4fece08728d8dd5d) Thanks [@oeduardoal](https://github.com/oeduardoal)! - Made `changeTokenBalance` and `changeTokenBalances` reject a contract whose `balanceOf` is not the ERC-20 `balanceOf(address)`, such as an ERC-1155 token, with the "not an ERC20 token" error ([#4794](https://github.com/NomicFoundation/hardhat/issues/4794)).
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+
 ## 3.0.13
 
 ### Patch Changes

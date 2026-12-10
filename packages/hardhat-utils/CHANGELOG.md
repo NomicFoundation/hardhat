@@ -1,5 +1,23 @@
 # @nomicfoundation/hardhat-utils
 
+## 5.4.0
+
+### Minor Changes
+
+- [#8860](https://github.com/NomicFoundation/hardhat/pull/8860) [`67dc2c7`](https://github.com/NomicFoundation/hardhat/commit/67dc2c7e268431109a7863f085e2f4cda123e360) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added `decodeAbiParameters` to ABI-decode values, like a function's return data.
+
+## 5.3.0
+
+### Minor Changes
+
+- [#8887](https://github.com/NomicFoundation/hardhat/pull/8887) [`8df3b12`](https://github.com/NomicFoundation/hardhat/commit/8df3b12e634f2238fa08e49264082af0c013ac8e) Thanks [@Amxx](https://github.com/Amxx)! - Added support for solc prereleases (e.g. `0.9.0-pre.1`). A prerelease is only used when its full version is set explicitly in the Solidity config, and is matched against version pragmas the same way solc does: as lower than the release it precedes.
+
+## 5.2.0
+
+### Minor Changes
+
+- [#8834](https://github.com/NomicFoundation/hardhat/pull/8834) [`1f60b03`](https://github.com/NomicFoundation/hardhat/commit/1f60b034572b424e319f1d22bbb7e58afa4d4066) Thanks [@AliBaig-xD](https://github.com/AliBaig-xD)! - Added a `mode` option to `writeUtf8File` and `writeJsonFile` to set file permissions; the `flag` argument of `writeUtf8File` moved into an options object.
+
 ## 5.1.2
 
 ### Patch Changes

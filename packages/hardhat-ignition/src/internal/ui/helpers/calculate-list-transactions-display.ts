@@ -86,5 +86,9 @@ function getTransactionLink(
     return undefined;
   }
 
-  return `\x1b]8;;${browserURL}/tx/${txHash}\x1b\\ (🔗 view on block explorer)\x1b]8;;\x1b\\`;
+  // Both the built-in chain list and user-configured `explorerUrl`s may end
+  // with a slash, which would otherwise produce `https://explorer//tx/...`
+  const baseUrl = browserURL.replace(/\/+$/, "");
+
+  return `\x1b]8;;${baseUrl}/tx/${txHash}\x1b\\ (🔗 view on block explorer)\x1b]8;;\x1b\\`;
 }

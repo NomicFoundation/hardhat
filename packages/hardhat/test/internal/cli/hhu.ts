@@ -57,6 +57,10 @@ describe("hhu", () => {
 
 Usage: hhu [GLOBAL OPTIONS] <TASK> [SUBTASK] [TASK OPTIONS] [--] [TASK ARGUMENTS]
 
+AVAILABLE TASKS:
+
+  rpc                              Send a JSON-RPC request and print its result as JSON
+
 AVAILABLE SUBTASKS:
 
   abi encode-args                  ABI-encode values for a signature, without its selector
@@ -68,12 +72,24 @@ AVAILABLE SUBTASKS:
   constants min-value              Print the minimum value of an integer type
   constants zero-address           Print the zero address
   constants zero-hash              Print the zero hash
+  convert format-units             Format an integer as a decimal amount with the given number of decimals
   convert from-hex                 Convert a hex value to a decimal integer
-  convert pad                      Pad a hex string to a given byte length
+  convert from-wei                 Convert an amount of wei to ether, gwei or wei
+  convert pad                      Pad a hex string to a given byte length, to the left unless --right is set
+  convert parse-units              Parse a decimal amount into an integer with the given number of decimals
   convert to-checksum-address      Convert an address to its EIP-55 checksummed representation
   convert to-hex                   Convert a non-negative integer to hex
+  convert to-wei                   Convert an amount of ether, gwei or wei to wei
+  fetch balance                    Print the balance of an address, in wei
   fetch block-number               Print the latest block number
+  fetch chain-id                   Print the chain ID
+  fetch code                       Print the runtime bytecode of an address
+  fetch gas-price                  Print the gas price, in wei
+  fetch nonce                      Print the nonce of an address
+  fetch storage                    Print the 32-byte value of a storage slot
   hash keccak                      Print the keccak256 hash of 0x-hex bytes or a UTF-8 string
+  tx call                          Call a contract without sending a transaction and print what it returns, decoded if the signature includes the return types, like "balanceOf(address)(uint256)"
+  tx estimate                      Estimate the gas that a transaction would use
 
 GLOBAL OPTIONS:
 

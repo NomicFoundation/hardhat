@@ -40,6 +40,45 @@ describe("BUILD_INFO_FORMAT", () => {
     assert.equal(match.groups.compilerType, "slang-solx");
   });
 
+  it("matches a build ID of a solc prerelease", () => {
+    const match = BUILD_INFO_FORMAT.exec("solc-0_9_0-pre_1-abc123");
+
+    assert.ok(
+      match !== null && match.groups !== undefined,
+      "Regexp should match and have groups",
+    );
+
+    assert.equal(match.groups.major, "0");
+    assert.equal(match.groups.minor, "9");
+    assert.equal(match.groups.patch, "0");
+    assert.equal(match.groups.prerelease, "pre_1");
+    assert.equal(match.groups.compilerType, undefined);
+  });
+
+  it("matches a build ID of a solc prerelease with compiler type", () => {
+    const match = BUILD_INFO_FORMAT.exec("solc-0_9_0-pre_1-solx-abc123");
+
+    assert.ok(
+      match !== null && match.groups !== undefined,
+      "Regexp should match and have groups",
+    );
+
+    assert.equal(match.groups.prerelease, "pre_1");
+    assert.equal(match.groups.compilerType, "solx");
+  });
+
+  it("does not read a compiler type as a prerelease", () => {
+    const match = BUILD_INFO_FORMAT.exec("solc-0_8_0-slang-solx-abc123");
+
+    assert.ok(
+      match !== null && match.groups !== undefined,
+      "Regexp should match and have groups",
+    );
+
+    assert.equal(match.groups.prerelease, undefined);
+    assert.equal(match.groups.compilerType, "slang-solx");
+  });
+
   it("matches a build ID with empty hash", () => {
     // The regex allows zero hex chars in the hash portion
     const match = BUILD_INFO_FORMAT.exec("solc-0_8_0-");

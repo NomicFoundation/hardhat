@@ -27,4 +27,24 @@ describe("Instrumentation version selection", () => {
 
     assert.equal(instrumentationVersion, supportedVersion);
   });
+
+  it("should use the release version for a prerelease that is supported", async () => {
+    const { instrumentationVersion } = instrumentSolidityFileForCompilationJob({
+      sourceName: "Foo.sol",
+      compilationJobSolcVersion: "0.8.28-pre.1",
+      fileContent: "",
+    });
+
+    assert.equal(instrumentationVersion, "0.8.28");
+  });
+
+  it("should use the latest supported Solidity version for a prerelease that is not supported", async () => {
+    const { instrumentationVersion } = instrumentSolidityFileForCompilationJob({
+      sourceName: "Foo.sol",
+      compilationJobSolcVersion: "100.0.0-pre.1",
+      fileContent: "",
+    });
+
+    assert.equal(instrumentationVersion, latestSupportedSolidityVersion());
+  });
 });

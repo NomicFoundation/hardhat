@@ -235,24 +235,33 @@ describe("solc-versions", () => {
       });
     });
 
-    describe("lessThan", () => {
-      it("should keep versions strictly below the bound", () => {
+    describe("prerelease", () => {
+      it("should not match the release a prerelease precedes", () => {
         assert.deepEqual(
-          filterVersionsByInferred(versions, {
-            type: "lessThan",
-            bound: [0, 4, 11],
+          filterVersionsByInferred(["0.8.35", "0.8.34"], {
+            type: "prerelease",
+            version: "0.8.35-pre.1",
           }),
-          ["0.4.10"],
+          [],
         );
       });
 
-      it("should exclude the bound itself", () => {
+      it("should keep only the exact prerelease version", () => {
         assert.deepEqual(
-          filterVersionsByInferred(["0.4.7", "0.4.6"], {
-            type: "lessThan",
-            bound: [0, 4, 7],
+          filterVersionsByInferred(["0.8.35-pre.1", "0.8.35"], {
+            type: "prerelease",
+            version: "0.8.35-pre.1",
           }),
-          ["0.4.6"],
+          ["0.8.35-pre.1"],
+        );
+      });
+    });
+
+    describe("unknown", () => {
+      it("should keep all configured versions", () => {
+        assert.deepEqual(
+          filterVersionsByInferred(versions, { type: "unknown" }),
+          versions,
         );
       });
     });
@@ -304,10 +313,9 @@ describe("solc-versions", () => {
         );
         assert.deepEqual(
           filterVersionsByInferred(mixed, {
-            type: "lessThan",
-            bound: [0, 5, 0],
+            type: "unknown",
           }),
-          ["0.4.11"],
+          ["0.5.9", "0.4.11"],
         );
         assert.deepEqual(
           filterVersionsByInferred(mixed, {

@@ -1,13 +1,31 @@
 import assert from "node:assert/strict";
 
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
-import { deepEqual } from "@nomicfoundation/hardhat-utils/lang";
+import { isAddress } from "@nomicfoundation/hardhat-utils/eth";
+import { deepEqual, isObject } from "@nomicfoundation/hardhat-utils/lang";
 
-// EIP-55 addresses are 0x-prefixed 40 hex chars; case carries only checksum info.
-const ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
+// Lowercases address-shaped strings, also the ones nested in arrays and
+// structs, so that they can be compared regardless of their checksum: in an
+// EIP-55 address, case carries only checksum info.
+function lowercaseAddresses(value: unknown): unknown {
+  if (isAddress(value)) {
+    return value.toLowerCase();
+  }
 
-function isAddressLike(value: unknown): value is string {
-  return typeof value === "string" && ADDRESS_REGEX.test(value);
+  if (Array.isArray(value)) {
+    return value.map(lowercaseAddresses);
+  }
+
+  if (isObject(value) && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        lowercaseAddresses(item),
+      ]),
+    );
+  }
+
+  return value;
 }
 
 export function anyValue() {
@@ -38,7 +56,7 @@ export async function isArgumentMatch(
           `The predicate of index ${index} threw when called: ${e.message}`,
         );
       }
-    } else if (isAddressLike(emittedArg) && isAddressLike(expectedArg)) {
+    } else if (isAddress(emittedArg) && isAddress(expectedArg)) {
       if (emittedArg === expectedArg) {
         continue;
       }
@@ -47,7 +65,12 @@ export async function isArgumentMatch(
         return false;
       }
     } else {
-      if (!(await deepEqual(emittedArg, expectedArg))) {
+      if (
+        !(await deepEqual(
+          lowercaseAddresses(emittedArg),
+          lowercaseAddresses(expectedArg),
+        ))
+      ) {
         return false;
       }
     }

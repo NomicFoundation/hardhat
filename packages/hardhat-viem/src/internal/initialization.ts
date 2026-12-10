@@ -64,6 +64,7 @@ export function initializeViem<ChainTypeT extends ChainType | string>(
     deployContract: (contractName, constructorArgs, deployContractConfig) =>
       deployContract(
         provider,
+        chainType,
         artifactManager,
         chainDescriptors,
         networkName,
@@ -79,6 +80,7 @@ export function initializeViem<ChainTypeT extends ChainType | string>(
     ) =>
       sendDeploymentTransaction(
         provider,
+        chainType,
         artifactManager,
         chainDescriptors,
         networkName,
@@ -90,6 +92,7 @@ export function initializeViem<ChainTypeT extends ChainType | string>(
     getContractAt: (contractName, address, getContractAtConfig) =>
       getContractAt(
         provider,
+        chainType,
         artifactManager,
         chainDescriptors,
         networkName,

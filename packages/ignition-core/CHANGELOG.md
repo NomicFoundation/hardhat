@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.1.13
+
+### Patch Changes
+
+- [#8907](https://github.com/NomicFoundation/hardhat/pull/8907) [`89e4bc7`](https://github.com/NomicFoundation/hardhat/commit/89e4bc7f2707553837314a4aeb5fb3c4da138184) Thanks [@cryptokvc](https://github.com/cryptokvc)! - Fixed `ignition transactions` showing no block explorer link for Base Sepolia deployments, and producing a `//tx/` link for explorer URLs that end with a slash (e.g. Base, OP Mainnet).
+
+- [#8915](https://github.com/NomicFoundation/hardhat/pull/8915) [`719194f`](https://github.com/NomicFoundation/hardhat/commit/719194f28f47206852c816939c9fb6ade0d41d51) Thanks [@renovate](https://github.com/apps/renovate)! - Updated the `immer` dependency to 11.2.14.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.4.0
+  - @nomicfoundation/hardhat-errors@3.2.0
+
+## 3.1.12
+
+### Patch Changes
+
+- [#8874](https://github.com/NomicFoundation/hardhat/pull/8874) [`9fb9f8f`](https://github.com/NomicFoundation/hardhat/commit/9fb9f8fa81cc50e6719329c70714bf3a5810bc5a) Thanks [@renovate](https://github.com/apps/renovate)! - Updated the `immer` dependency to 11.2.10.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-utils@5.2.0
+
 ## 3.1.11
 
 ### Patch Changes
