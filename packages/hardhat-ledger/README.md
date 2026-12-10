@@ -2,7 +2,7 @@
 
 This plugin allows Hardhat to integrate seamlessly with a connected [Ledger wallet](https://www.ledger.com/).
 
-> Note: Currently, `EIP-7702` is not supported, as the underlying Ledger library doesn't implement it. A [newer library](https://www.npmjs.com/package/@ledgerhq/device-management-kit?activeTab=readme) does support EIP-7702, and migration to that library is on our roadmap.
+> Note: By default, the plugin only talks to your device over USB and never contacts Ledger's servers. Clear signing, which shows token amounts and ENS names on the device screen, needs those servers and is opt-in. See [Remote Ledger services](#remote-ledger-services) below.
 
 ## Installation
 
@@ -12,10 +12,10 @@ To install this plugin, run the following command:
 npm install --save-dev @nomicfoundation/hardhat-ledger
 ```
 
-When using `pnpm`, you need to include the option `--allow-build=node-hid` to permit the native build of the `node-hid` dependency:
+When using `pnpm`, you need to include the options `--allow-build=node-hid --allow-build=usb` to permit the build scripts of the `node-hid` and `usb` dependencies:
 
 ```bash
-pnpm install --save-dev --allow-build=node-hid @nomicfoundation/hardhat-ledger
+pnpm install --save-dev --allow-build=node-hid --allow-build=usb @nomicfoundation/hardhat-ledger
 ```
 
 and add the following statements to your `hardhat.config.ts` file:
@@ -71,6 +71,37 @@ export default defineConfig({
   },
 });
 ```
+
+## Remote Ledger services
+
+By default, the plugin never contacts Ledger's servers. The device then shows raw addresses and amounts, and typed data is signed as a hash.
+
+Setting `useRemoteLedgerServices` to `true` lets the Ledger Device Management Kit contact Ledger's servers when signing:
+
+```typescript
+import { defineConfig } from "hardhat/config";
+
+export default defineConfig({
+  networks: {
+    yourNetworkName: {
+      type: "http",
+      url: "...",
+      ledgerAccounts: [...],
+      ledgerOptions: {
+        useRemoteLedgerServices: true,
+      },
+    },
+  },
+});
+```
+
+Enabling remote ledger services means that signing a transaction will:
+
+- make a call to fetch the metadata the device uses to display what you are signing (i.e. "clear signing"). For instance the token and amount for ERC-20 and NFT transfers.
+- run Ledger's transaction checks, if you enabled them on the device, by sending the transaction to Ledger.
+- report each signing event (chain id, target contract, signing method, device model, app and firmware versions, whether it was blind-signed, and a random id) to Ledger's analytics endpoint.
+
+These requests go to Ledger, not to the network you are connected to.
 
 ## Usage
 

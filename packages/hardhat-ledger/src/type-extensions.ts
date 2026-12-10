@@ -5,6 +5,7 @@ declare module "hardhat/types/config" {
     ledgerAccounts?: string[];
     ledgerOptions?: {
       derivationFunction?: DerivationFunction;
+      useRemoteLedgerServices?: boolean;
     };
   }
 
@@ -12,20 +13,23 @@ declare module "hardhat/types/config" {
     ledgerAccounts?: string[];
     ledgerOptions?: {
       derivationFunction?: DerivationFunction;
+      useRemoteLedgerServices?: boolean;
     };
   }
 
   export interface HttpNetworkConfig {
     ledgerAccounts: string[];
-    ledgerOptions?: {
-      derivationFunction?: DerivationFunction;
+    ledgerOptions: {
+      derivationFunction: DerivationFunction;
+      useRemoteLedgerServices: boolean;
     };
   }
 
   export interface EdrNetworkConfig {
     ledgerAccounts: string[];
-    ledgerOptions?: {
-      derivationFunction?: DerivationFunction;
+    ledgerOptions: {
+      derivationFunction: DerivationFunction;
+      useRemoteLedgerServices: boolean;
     };
   }
 }
