@@ -95,13 +95,13 @@ export default defineConfig({
 });
 ```
 
-With it enabled, when signing a transaction or typed data the kit:
+Enabling remote ledger services means that signing a transaction will:
 
-- fetches the metadata the device uses to display what you are signing ("clear signing"): the token and amount for ERC-20 and NFT transfers, the ENS name of a recipient, and the network name;
-- runs Ledger's transaction checks, if you enabled them on the device, by sending the transaction to Ledger;
-- reports each signing event (chain id, target contract, signing method, device model, app and firmware versions, whether it was blind-signed, and a random id) to Ledger's analytics endpoint.
+- make a call to fetch the metadata the device uses to display what you are signing (i.e. "clear signing"). For instance the token and amount for ERC-20 and NFT transfers.
+- run Ledger's transaction checks, if you enabled them on the device, by sending the transaction to Ledger.
+- report each signing event (chain id, target contract, signing method, device model, app and firmware versions, whether it was blind-signed, and a random id) to Ledger's analytics endpoint.
 
-These requests go to Ledger, not to the network you are connected to. Contract calls are displayed the same way either way.
+These requests go to Ledger, not to the network you are connected to.
 
 ## Usage
 
