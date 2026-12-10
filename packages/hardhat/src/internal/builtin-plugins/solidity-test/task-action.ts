@@ -1,7 +1,4 @@
-import type {
-  BuildInfoAndOutput,
-  EdrArtifactWithMetadata,
-} from "./edr-artifacts.js";
+import type { EdrArtifactWithMetadata } from "./edr-artifacts.js";
 import type { TestEvent } from "./types.js";
 import type {
   BuildScope,
@@ -10,11 +7,7 @@ import type {
 import type { NewTaskActionFunction } from "../../../types/tasks.js";
 import type { TestRunResult } from "../../../types/test.js";
 import type { Result } from "../../../types/utils.js";
-import type {
-  ObservabilityConfig,
-  TracingConfigWithBuffers,
-  SuiteResult,
-} from "@nomicfoundation/edr";
+import type { ObservabilityConfig, SuiteResult } from "@nomicfoundation/edr";
 
 import { IncludeTraces } from "@nomicfoundation/edr";
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
@@ -35,8 +28,8 @@ import { buildDependencyGraph } from "../solidity/build-system/dependency-graph-
 import { readSourceFileFactory } from "../solidity/build-system/read-source-file.js";
 
 import {
-  buildEdrArtifactsWithMetadata,
-  getBuildInfosAndOutputs,
+  buildEdrArtifactsWithMetadataForSources,
+  sourceNameOf,
 } from "./edr-artifacts.js";
 import { collectEip712ExcludedPaths } from "./eip712-exclusions.js";
 import {
@@ -122,8 +115,7 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
   }
 
   let testRootPathsToRun: string[];
-  let edrArtifactsWithMetadata: EdrArtifactWithMetadata[];
-  let allBuildInfosAndOutputs: BuildInfoAndOutput[];
+  let scopes: BuildScope[];
 
   if (hre.config.solidity.splitTestsCompilation) {
     if (noCompile !== true) {
@@ -140,8 +132,7 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
       }));
     console.log();
 
-    ({ edrArtifactsWithMetadata, allBuildInfosAndOutputs } =
-      await loadArtifacts(hre.solidity, ["contracts", "tests"]));
+    scopes = ["contracts", "tests"];
   } else {
     if (noCompile !== true) {
       ({ testRootPaths: testRootPathsToRun } = await hre.tasks
@@ -167,54 +158,69 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
     }
     console.log();
 
-    ({ edrArtifactsWithMetadata, allBuildInfosAndOutputs } =
-      await loadArtifacts(hre.solidity, ["contracts"]));
+    scopes = ["contracts"];
+  }
 
-    // When noCompile is enabled, only validate compiled artifacts for test roots
-    // explicitly selected by the user. If no files were specified, skip
-    // validating every discovered test root and run whatever compiled test
-    // suites are available.
-    if (noCompile === true && testFiles.length > 0) {
-      const compiledSources = new Set(
-        edrArtifactsWithMetadata.map(({ userSourceName }) =>
-          resolveFromRoot(hre.config.paths.root, userSourceName),
-        ),
+  const testRootPathsSet = new Set(testRootPathsToRun);
+
+  // EDR loads every artifact and build info from disk itself
+  // (`runSolidityTestsFromPaths`), so only the test roots' artifacts are read
+  // here, for test suite detection and result formatting.
+  const {
+    artifactsDirectories,
+    testRootEdrArtifacts,
+    compiledUserSourceNames,
+  } = await loadTestInputs(hre.solidity, scopes, (userSourceName) =>
+    testRootPathsSet.has(
+      resolveFromRoot(hre.config.paths.root, userSourceName),
+    ),
+  );
+
+  // When noCompile is enabled, only validate compiled artifacts for test roots
+  // explicitly selected by the user. If no files were specified, skip
+  // validating every discovered test root and run whatever compiled test
+  // suites are available.
+  if (
+    !hre.config.solidity.splitTestsCompilation &&
+    noCompile === true &&
+    testFiles.length > 0
+  ) {
+    const compiledSources = new Set(
+      Array.from(compiledUserSourceNames, (userSourceName) =>
+        resolveFromRoot(hre.config.paths.root, userSourceName),
+      ),
+    );
+
+    const notCompiledFiles: string[] = [];
+    for (const root of testRootPathsToRun) {
+      if (!compiledSources.has(root)) {
+        notCompiledFiles.push(root);
+      }
+    }
+
+    if (notCompiledFiles.length > 0) {
+      throw new HardhatError(
+        HardhatError.ERRORS.CORE.SOLIDITY_TESTS
+          .SELECTED_TEST_FILES_NOT_COMPILED,
+        {
+          files: notCompiledFiles.map((f) => `- ${f}`).join("\n"),
+        },
       );
-
-      const notCompiledFiles: string[] = [];
-      for (const root of testRootPathsToRun) {
-        if (!compiledSources.has(root)) {
-          notCompiledFiles.push(root);
-        }
-      }
-
-      if (notCompiledFiles.length > 0) {
-        throw new HardhatError(
-          HardhatError.ERRORS.CORE.SOLIDITY_TESTS
-            .SELECTED_TEST_FILES_NOT_COMPILED,
-          {
-            files: notCompiledFiles.map((f) => `- ${f}`).join("\n"),
-          },
-        );
-      }
     }
   }
 
+  // ponytail: only covers the test roots; a test-source error in an imported
+  // file shows its input source name. Map every artifact if that matters.
   const sourceNameToUserSourceName = new Map(
-    edrArtifactsWithMetadata.map(({ userSourceName, edrArtifact }) => [
+    testRootEdrArtifacts.map(({ userSourceName, edrArtifact }) => [
       edrArtifact.id.source,
       userSourceName,
     ]),
   );
 
-  const testRootPathsSet = new Set(testRootPathsToRun);
-  const testSuiteArtifacts = edrArtifactsWithMetadata
-    .filter(({ userSourceName }) =>
-      testRootPathsSet.has(
-        resolveFromRoot(hre.config.paths.root, userSourceName),
-      ),
-    )
-    .filter(({ edrArtifact }) => isTestSuiteArtifact(edrArtifact));
+  const testSuiteArtifacts = testRootEdrArtifacts.filter(({ edrArtifact }) =>
+    isTestSuiteArtifact(edrArtifact),
+  );
 
   for (const { edrArtifact } of testSuiteArtifacts) {
     warnDeprecatedTestFail(edrArtifact, sourceNameToUserSourceName);
@@ -322,13 +328,6 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
       testProfile: testProfileName,
       declaredTestProfiles: Object.keys(hre.config.test.solidity.profiles),
     });
-  const tracingConfig: TracingConfigWithBuffers = {
-    buildInfos: allBuildInfosAndOutputs.map(({ buildInfo, output }) => ({
-      buildInfo,
-      output,
-    })),
-    ignoreContracts: false,
-  };
   await hre.hooks.runHandlerChain(
     "test",
     "onTestRunStart",
@@ -338,10 +337,9 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
 
   const runStream = run(
     chainType,
-    edrArtifactsWithMetadata.map(({ edrArtifact }) => edrArtifact),
+    artifactsDirectories,
     testSuiteIds,
     testRunnerConfig,
-    tracingConfig,
     sourceNameToUserSourceName,
   );
 
@@ -485,26 +483,50 @@ async function validateThatProvidedFilesAreTests(
   }
 }
 
-async function loadArtifacts(
+/**
+ * Loads what the JS side still needs; EDR loads the full artifact and build
+ * info set itself.
+ *
+ * - the artifacts directories, for EDR;
+ * - the artifacts of the test roots, for test suite detection and formatting;
+ * - the user source names of every artifact (an fs listing, no file contents),
+ *   to validate `--no-compile` runs.
+ */
+async function loadTestInputs(
   solidity: SolidityBuildSystem,
   scopes: BuildScope[],
+  isTestRootSourceName: (userSourceName: string) => boolean,
 ): Promise<{
-  edrArtifactsWithMetadata: EdrArtifactWithMetadata[];
-  allBuildInfosAndOutputs: BuildInfoAndOutput[];
+  artifactsDirectories: string[];
+  testRootEdrArtifacts: EdrArtifactWithMetadata[];
+  compiledUserSourceNames: Set<string>;
 }> {
-  const edrArtifactsWithMetadata: EdrArtifactWithMetadata[] = [];
-  const allBuildInfosAndOutputs: BuildInfoAndOutput[] = [];
+  const artifactsDirectories: string[] = [];
+  const testRootEdrArtifacts: EdrArtifactWithMetadata[] = [];
+  const compiledUserSourceNames = new Set<string>();
+
   for (const scope of scopes) {
     const artifactsDir = await solidity.getArtifactsDirectory(scope);
+    artifactsDirectories.push(artifactsDir);
+
     const artifactManager = new ArtifactManagerImplementation(artifactsDir);
-    edrArtifactsWithMetadata.push(
-      ...(await buildEdrArtifactsWithMetadata(artifactManager)),
-    );
-    allBuildInfosAndOutputs.push(
-      ...(await getBuildInfosAndOutputs(artifactManager)),
+    for (const fullyQualifiedName of await artifactManager.getAllFullyQualifiedNames()) {
+      compiledUserSourceNames.add(sourceNameOf(fullyQualifiedName));
+    }
+
+    testRootEdrArtifacts.push(
+      ...(await buildEdrArtifactsWithMetadataForSources(
+        artifactManager,
+        isTestRootSourceName,
+      )),
     );
   }
-  return { edrArtifactsWithMetadata, allBuildInfosAndOutputs };
+
+  return {
+    artifactsDirectories,
+    testRootEdrArtifacts,
+    compiledUserSourceNames,
+  };
 }
 
 function parseIncludeTraces(value: string | undefined): IncludeTraces {

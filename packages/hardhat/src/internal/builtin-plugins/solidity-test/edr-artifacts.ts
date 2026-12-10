@@ -80,8 +80,49 @@ export async function buildEdrArtifactsWithMetadata(
 ): Promise<EdrArtifactWithMetadata[]> {
   const fullyQualifiedNames = await artifactManager.getAllFullyQualifiedNames();
 
+  return await readEdrArtifactsWithMetadata(
+    artifactManager,
+    Array.from(fullyQualifiedNames),
+  );
+}
+
+/**
+ * Like `buildEdrArtifactsWithMetadata`, but only reads the artifacts whose user
+ * source name is selected by the predicate. The source name is taken from the
+ * fully qualified name, so unselected artifacts are never read from disk.
+ *
+ * @param artifactManager The artifact manager.
+ * @param isSourceNameSelected Predicate over user source names.
+ * @returns The selected artifacts in the format expected by the EDR.
+ */
+export async function buildEdrArtifactsWithMetadataForSources(
+  artifactManager: ArtifactManager,
+  isSourceNameSelected: (userSourceName: string) => boolean,
+): Promise<EdrArtifactWithMetadata[]> {
+  const fullyQualifiedNames = await artifactManager.getAllFullyQualifiedNames();
+
+  return await readEdrArtifactsWithMetadata(
+    artifactManager,
+    Array.from(fullyQualifiedNames).filter((fullyQualifiedName) =>
+      isSourceNameSelected(sourceNameOf(fullyQualifiedName)),
+    ),
+  );
+}
+
+/**
+ * Returns the user source name of a fully qualified name. Contract names can't
+ * contain `:`, so it's everything before the last one.
+ */
+export function sourceNameOf(fullyQualifiedName: string): string {
+  return fullyQualifiedName.substring(0, fullyQualifiedName.lastIndexOf(":"));
+}
+
+async function readEdrArtifactsWithMetadata(
+  artifactManager: ArtifactManager,
+  fullyQualifiedNames: string[],
+): Promise<EdrArtifactWithMetadata[]> {
   const artifacts = await Promise.all(
-    Array.from(fullyQualifiedNames).map(async (fullyQualifiedName) => {
+    fullyQualifiedNames.map(async (fullyQualifiedName) => {
       return await artifactManager.readArtifact(fullyQualifiedName);
     }),
   );

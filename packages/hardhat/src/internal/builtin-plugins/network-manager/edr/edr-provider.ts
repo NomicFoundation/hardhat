@@ -118,6 +118,19 @@ export class EdrProvider extends BaseProvider {
   }
 
   /**
+   * Like `createContractDecoder`, but EDR reads the build info files from the
+   * project's artifacts directory instead of receiving them as buffers.
+   */
+  public static async createContractDecoderFromProject(
+    artifactsDir: string,
+  ): Promise<ContractDecoder> {
+    return ContractDecoder.fromProject({
+      artifactsDir,
+      ignoreContracts: false,
+    });
+  }
+
+  /**
    * Creates a new instance of `EdrProvider`.
    */
   public static async create({

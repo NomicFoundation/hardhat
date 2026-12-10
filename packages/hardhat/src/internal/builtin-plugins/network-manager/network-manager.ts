@@ -61,6 +61,7 @@ export class NetworkManagerImplementation implements NetworkManager {
   readonly #userProvidedConfigPath: Readonly<string | undefined>;
   readonly #projectRoot: string;
   readonly #verbosity: number;
+  readonly #artifactsPath: string | undefined;
 
   #connectCalled = false;
 
@@ -87,6 +88,7 @@ export class NetworkManagerImplementation implements NetworkManager {
     userProvidedConfigPath: string | undefined,
     projectRoot: string,
     verbosity: number,
+    artifactsPath?: string,
   ) {
     this.#defaultNetwork = defaultNetwork;
     this.#defaultChainType = defaultChainType;
@@ -98,6 +100,7 @@ export class NetworkManagerImplementation implements NetworkManager {
     this.#userProvidedConfigPath = userProvidedConfigPath;
     this.#projectRoot = projectRoot;
     this.#verbosity = verbosity;
+    this.#artifactsPath = artifactsPath;
   }
 
   public async create<ChainTypeT extends ChainType | string = DefaultChainType>(
@@ -351,10 +354,18 @@ export class NetworkManagerImplementation implements NetworkManager {
             // execution context could have already initialized it while we were
             // waiting for the mutex.
             if (this.#contractDecoder === undefined) {
-              this.#contractDecoder = await EdrProvider.createContractDecoder({
-                buildInfos: await this.#getBuildInfosAndOutputsAsBuffers(),
-                ignoreContracts: false,
-              });
+              // When the artifacts path is known, EDR reads the build infos
+              // from disk itself instead of receiving them as buffers.
+              this.#contractDecoder =
+                this.#artifactsPath !== undefined
+                  ? await EdrProvider.createContractDecoderFromProject(
+                      this.#artifactsPath,
+                    )
+                  : await EdrProvider.createContractDecoder({
+                      buildInfos:
+                        await this.#getBuildInfosAndOutputsAsBuffers(),
+                      ignoreContracts: false,
+                    });
             }
           });
         }
