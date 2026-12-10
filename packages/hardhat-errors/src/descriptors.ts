@@ -3479,21 +3479,19 @@ Please check that you are sending a "data" parameter.`,
         number: 90007,
         messageTemplate: `Invalid "data" param when calling eth_signTypedData_v4.
 
-Please check that you are sending a "data" parameter with a JSON string or object conforming to EIP712 TypedData schema.
-
-Hardhat also rejects typed data that wouldn't reach the device as you sent it, so your Ledger can't sign something different from what you requested. The usual causes are a type or field named "__proto__", a field named only with digits (e.g. "123"), a number that JavaScript doesn't represent exactly (bigger than 9007199254740991, or not an integer), a string with an unpaired UTF-16 surrogate, and a domain "chainId" that isn't an integer.`,
+Please check that you are sending a "data" parameter with a JSON string or object conforming to EIP712 TypedData schema, and that the Ledger can sign it as sent: no type or field named "__proto__", no field named only with digits (e.g. "123"), only safe integer numbers (send big integers as strings), no unpaired UTF-16 surrogates in strings, and an integer domain "chainId" (as a number, bigint, or decimal or hexadecimal string).`,
         websiteTitle: `Invalid "data" param when calling eth_signTypedData_v4.`,
         websiteDescription: `You called "eth_signTypedData_v4" with incorrect parameters.
 
 Please check that you are sending a "data" parameter with a JSON string or object conforming to EIP712 TypedData schema.
 
-Hardhat also rejects typed data that wouldn't reach the device as you sent it, so your Ledger can't sign something different from what you requested. The usual causes are:
+Hardhat also rejects typed data that the Ledger can't sign exactly as sent. Check that it doesn't have:
 
-- A type or a field named "__proto__", which is dropped instead of stored when the data is keyed by name.
-- A field named only with digits, like "123", which is moved ahead of every other field.
-- A number that JavaScript doesn't represent exactly, either bigger than 9007199254740991 or not an integer. Send big integers as strings.
-- A string containing an unpaired UTF-16 surrogate, which has no UTF-8 encoding.
-- A domain "chainId" that isn't an integer up to 9007199254740991, given as a number, a bigint, or a decimal or hexadecimal string.`,
+- A type or field named "__proto__".
+- A field named only with digits, like "123".
+- A number bigger than 9007199254740991, or that isn't an integer. Send big integers as strings.
+- A string with an unpaired UTF-16 surrogate.
+- A domain "chainId" that isn't an integer up to 9007199254740991, as a number, bigint, or decimal or hexadecimal string.`,
       },
       LOCKED_DEVICE: {
         number: 90008,

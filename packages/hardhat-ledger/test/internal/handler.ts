@@ -24,6 +24,7 @@ import { numberToHexString } from "@nomicfoundation/hardhat-utils/hex";
 import { addr } from "micro-eth-signer";
 import { signTyped } from "micro-eth-signer/typed-data";
 
+import { defaultDerivationFunction } from "../../src/internal/default-derivation-function.js";
 import {
   LedgerDeviceError,
   LedgerNoDeviceFoundError,
@@ -186,7 +187,7 @@ describe("LedgerHandler", () => {
       ethereumMockedProvider,
       {
         accounts: LEDGER_ADDRESSES,
-        derivationFunction: undefined,
+        derivationFunction: defaultDerivationFunction,
         useRemoteLedgerServices: false,
       },
       displayMessage,
@@ -218,7 +219,7 @@ describe("LedgerHandler", () => {
         ethereumMockedProvider,
         {
           accounts: uppercaseAccounts,
-          derivationFunction: undefined,
+          derivationFunction: defaultDerivationFunction,
           useRemoteLedgerServices: false,
         },
         mockedDisplayInfo.fn,
@@ -240,7 +241,7 @@ describe("LedgerHandler", () => {
                 "0x1",
                 "0x343fe45cd2d785a5F2e97a00de8436f9c42Ef444",
               ],
-              derivationFunction: undefined,
+              derivationFunction: defaultDerivationFunction,
               useRemoteLedgerServices: false,
             },
             mockedDisplayInfo.fn,
@@ -1398,7 +1399,7 @@ describe("LedgerHandler", () => {
           ethereumMockedProvider,
           {
             accounts: LEDGER_ADDRESSES,
-            derivationFunction: undefined,
+            derivationFunction: defaultDerivationFunction,
             useRemoteLedgerServices: true,
           },
           mockedDisplayInfo.fn,

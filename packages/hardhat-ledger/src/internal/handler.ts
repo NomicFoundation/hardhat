@@ -15,6 +15,8 @@ import type * as MicroEthSignerT from "micro-eth-signer";
 import type * as MicroEthSignerTypedDataT from "micro-eth-signer/typed-data";
 import type * as MicroEthSignerUtilsT from "micro-eth-signer/utils";
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import {
   assertHardhatInvariant,
   HardhatError,
@@ -91,7 +93,7 @@ export class LedgerHandler {
   readonly #maxDeviceNotReadyRetries: number;
   readonly #initializationMutex = new AsyncMutex();
   /** Lets `close()` cancel retry timers that would keep the process alive. */
-  readonly #retryWaits = new Set<() => void>();
+  readonly #closeController = new AbortController();
   /**
    * Lets `close()` cancel DMK actions, which keep running after their session
    * closes.
@@ -518,11 +520,7 @@ export class LedgerHandler {
   }
 
   #getDerivationPath(index: number): string {
-    if (this.options.derivationFunction === undefined) {
-      return `m/44'/60'/${index}'/0/0`;
-    } else {
-      return this.options.derivationFunction(index);
-    }
+    return this.options.derivationFunction(index);
   }
 
   /**
@@ -530,29 +528,18 @@ export class LedgerHandler {
    * clearable so it does not keep the process alive.
    */
   async #waitBeforeRetry(seconds: number): Promise<void> {
-    // Retry messages are async, so check again immediately before adding the
-    // timer that `close()` cancels.
-    if (this.#closed) {
-      return;
-    }
-
-    let endWait: (() => void) | undefined;
-
     try {
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, seconds * 1000);
-
-        endWait = () => {
-          clearTimeout(timer);
-          resolve();
-        };
-
-        this.#retryWaits.add(endWait);
+      await sleep(seconds * 1000, undefined, {
+        signal: this.#closeController.signal,
       });
-    } finally {
-      if (endWait !== undefined) {
-        this.#retryWaits.delete(endWait);
+    } catch (error) {
+      ensureError(error);
+
+      if (error.name !== "AbortError") {
+        throw error;
       }
+
+      // Woken by `close()`; callers check `#closed` and stop retrying.
     }
   }
 
@@ -648,9 +635,7 @@ export class LedgerHandler {
     this.#closed = true;
 
     // Wake retries so they can observe `#closed`.
-    for (const endWait of this.#retryWaits) {
-      endWait();
-    }
+    this.#closeController.abort();
 
     // The DMK does not cancel actions when their session closes.
     for (const cancel of this.#runningActions) {

@@ -12,10 +12,10 @@ To install this plugin, run the following command:
 npm install --save-dev @nomicfoundation/hardhat-ledger
 ```
 
-When using `pnpm`, you need to include the option `--allow-build=node-hid` to permit the native build of the `node-hid` dependency:
+When using `pnpm`, you need to include the options `--allow-build=node-hid --allow-build=usb` to permit the build scripts of the `node-hid` and `usb` dependencies:
 
 ```bash
-pnpm install --save-dev --allow-build=node-hid @nomicfoundation/hardhat-ledger
+pnpm install --save-dev --allow-build=node-hid --allow-build=usb @nomicfoundation/hardhat-ledger
 ```
 
 and add the following statements to your `hardhat.config.ts` file:

@@ -19,17 +19,17 @@ declare module "hardhat/types/config" {
 
   export interface HttpNetworkConfig {
     ledgerAccounts: string[];
-    ledgerOptions?: {
-      derivationFunction?: DerivationFunction;
-      useRemoteLedgerServices?: boolean;
+    ledgerOptions: {
+      derivationFunction: DerivationFunction;
+      useRemoteLedgerServices: boolean;
     };
   }
 
   export interface EdrNetworkConfig {
     ledgerAccounts: string[];
-    ledgerOptions?: {
-      derivationFunction?: DerivationFunction;
-      useRemoteLedgerServices?: boolean;
+    ledgerOptions: {
+      derivationFunction: DerivationFunction;
+      useRemoteLedgerServices: boolean;
     };
   }
 }

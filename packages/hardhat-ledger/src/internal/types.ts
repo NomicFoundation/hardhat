@@ -5,7 +5,7 @@ export type DerivationFunction = (index: number) => string;
 
 export interface LedgerOptions {
   accounts: string[];
-  derivationFunction: DerivationFunction | undefined;
+  derivationFunction: DerivationFunction;
   /** Whether the signer may contact Ledger's servers. See `connectDevice`. */
   useRemoteLedgerServices: boolean;
 }

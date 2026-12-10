@@ -669,7 +669,7 @@ async function twoConnectionsAtOnce(): Promise<void> {
  */
 async function remoteLedgerServicesFromConfig(): Promise<void> {
   const enabled =
-    hre.config.networks.edrOp.ledgerOptions?.useRemoteLedgerServices ?? false;
+    hre.config.networks.edrOp.ledgerOptions.useRemoteLedgerServices;
 
   expected(
     enabled

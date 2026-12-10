@@ -75,12 +75,7 @@ export default async (): Promise<Partial<NetworkHooks>> => {
             networkConnection.provider,
             {
               accounts: networkConnection.networkConfig.ledgerAccounts,
-              derivationFunction:
-                networkConnection.networkConfig.ledgerOptions
-                  ?.derivationFunction,
-              useRemoteLedgerServices:
-                networkConnection.networkConfig.ledgerOptions
-                  ?.useRemoteLedgerServices ?? false,
+              ...networkConnection.networkConfig.ledgerOptions,
             },
             context.interruptions.displayMessage.bind(context.interruptions),
           );
