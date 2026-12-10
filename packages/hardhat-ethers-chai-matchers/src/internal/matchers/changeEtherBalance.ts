@@ -122,7 +122,12 @@ export async function getBalanceChange(
     txBlockNumber - 1,
   );
 
-  if (options?.includeFee !== true && address === txResponse.from) {
+  // `txResponse.from` is checksummed, while a user-provided address may be
+  // lowercase, so both sides are normalized before comparing.
+  if (
+    options?.includeFee !== true &&
+    address.toLowerCase() === txResponse.from.toLowerCase()
+  ) {
     const gasPrice = txReceipt.gasPrice;
     const gasUsed = txReceipt.gasUsed;
     const txFee = gasPrice * gasUsed + (await getL1Fee(ethers, txReceipt.hash));

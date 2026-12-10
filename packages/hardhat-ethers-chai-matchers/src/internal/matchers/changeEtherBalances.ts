@@ -169,7 +169,10 @@ async function getTxFees(
     accounts.map(async (account) => {
       if (
         options?.includeFee !== true &&
-        (await getAddressOf(account)) === txResponse.from
+        // `txResponse.from` is checksummed, while a user-provided address may
+        // be lowercase, so both sides are normalized before comparing.
+        (await getAddressOf(account)).toLowerCase() ===
+          txResponse.from.toLowerCase()
       ) {
         const txReceipt = await txResponse.wait();
         assertIsNotNull(
