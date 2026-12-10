@@ -321,6 +321,70 @@ describe("MultiProcessMutex", () => {
     );
   });
 
+  it("should not steal a live lock replaced during stale reclaim", async (t) => {
+    const lockPath = path.join(tmp.path, "stale-reclaim-race.lock");
+    writeFakeMetadata(lockPath, {
+      pid: 999999999, // Very unlikely to exist
+      hostname: os.hostname(),
+      createdAt: Date.now() - 1000,
+      platform: process.platform,
+      sessionId: "stale-session",
+    });
+
+    const liveMetadata = {
+      pid: process.pid,
+      hostname: os.hostname(),
+      createdAt: Date.now(),
+      platform: process.platform,
+      sessionId: "live-session",
+      ...(process.getuid !== undefined ? { uid: process.getuid() } : {}),
+    };
+
+    let injectedLiveLock = false;
+    const originalRenameSync = fs.renameSync.bind(fs);
+
+    // Simulate another process acquiring the lock after the staleness check
+    // and before the reclaim rename by swapping in live metadata.
+    t.mock.method(fs, "renameSync", (src: fs.PathLike, dest: fs.PathLike) => {
+      if (src === lockPath && !injectedLiveLock) {
+        writeFakeMetadata(lockPath, liveMetadata);
+        injectedLiveLock = true;
+      }
+
+      return originalRenameSync(src, dest);
+    });
+
+    t.after(() => {
+      fs.rmSync(lockPath, { force: true });
+    });
+
+    const mutex = new MultiProcessMutex(lockPath, 200, 20);
+
+    await assert.rejects(
+      mutex.use(async () => "should-not-acquire"),
+      (error: unknown) => {
+        assert.ok(
+          error instanceof MultiProcessMutexTimeoutError,
+          `Expected MultiProcessMutexTimeoutError but got ${inspect(error)}`,
+        );
+        return true;
+      },
+    );
+
+    assert.ok(
+      fs.existsSync(lockPath),
+      "Live lock should have been restored after mismatched reclaim",
+    );
+    const restored: unknown = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+    assert.ok(
+      typeof restored === "object" &&
+        restored !== null &&
+        "sessionId" in restored,
+      "Restored lock should include sessionId",
+    );
+    assert.equal(restored.sessionId, "live-session");
+  });
+
   it("should throw MultiProcessMutexTimeoutError when lock is held by a live process", async () => {
     const lockPath = path.join(tmp.path, "timeout.lock");
     // Create a lock owned by THIS process (which is alive)
