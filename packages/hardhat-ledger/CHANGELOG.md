@@ -1,5 +1,28 @@
 # @nomicfoundation/hardhat-ledger
 
+## 4.0.0
+
+### Major Changes
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`de689a6`](https://github.com/NomicFoundation/hardhat/commit/de689a6d98f2b066ec6e149b35859eaf0e674710) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Migrated to Ledger's Device Management Kit. Installing the plugin no longer needs native build tools.
+
+### Minor Changes
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`0849023`](https://github.com/NomicFoundation/hardhat/commit/0849023d013cd1a157450b5f0116f2bafd4bddbf) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added clear signing to show token amounts and ENS names on the Ledger screen. It is off by default because it contacts Ledger's servers; enable it with `ledgerOptions.useRemoteLedgerServices`.
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`0849023`](https://github.com/NomicFoundation/hardhat/commit/0849023d013cd1a157450b5f0116f2bafd4bddbf) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added support for signing EIP-7702 transactions with a Ledger.
+
+### Patch Changes
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`0849023`](https://github.com/NomicFoundation/hardhat/commit/0849023d013cd1a157450b5f0116f2bafd4bddbf) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Fixed blob transactions from Ledger accounts being signed without their blobs. They now fail with an error.
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`6130c3f`](https://github.com/NomicFoundation/hardhat/commit/6130c3fee72974283ec992dbbf7389d87f6a3211) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added an error that says the request was rejected when you reject it on the Ledger. viem reports it as `UserRejectedRequestError`.
+
+- [#8706](https://github.com/NomicFoundation/hardhat/pull/8706) [`0849023`](https://github.com/NomicFoundation/hardhat/commit/0849023d013cd1a157450b5f0116f2bafd4bddbf) Thanks [@ChristopherDedominici](https://github.com/ChristopherDedominici)! - Added an error when the Ledger can't sign `eth_signTypedData_v4` data exactly as provided, for example when a field name contains only digits.
+
+- Updated dependencies:
+  - @nomicfoundation/hardhat-errors@3.3.0
+
 ## 3.1.2
 
 ### Patch Changes

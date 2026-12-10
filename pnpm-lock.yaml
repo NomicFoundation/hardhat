@@ -249,7 +249,7 @@ importers:
   packages/example-project:
     devDependencies:
       '@nomicfoundation/hardhat-errors':
-        specifier: workspace:^3.2.0
+        specifier: workspace:^3.3.0
         version: link:../hardhat-errors
       '@nomicfoundation/hardhat-ethers':
         specifier: workspace:^4.2.0
@@ -267,7 +267,7 @@ importers:
         specifier: workspace:^3.1.0
         version: link:../hardhat-keystore
       '@nomicfoundation/hardhat-ledger':
-        specifier: workspace:^3.1.0
+        specifier: workspace:^4.0.0
         version: link:../hardhat-ledger
       '@nomicfoundation/hardhat-mocha':
         specifier: workspace:^4.0.0
@@ -894,7 +894,7 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1(@ledgerhq/device-management-kit@1.10.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@nomicfoundation/hardhat-errors':
-        specifier: workspace:^3.0.15
+        specifier: workspace:^3.3.0
         version: link:../hardhat-errors
       '@nomicfoundation/hardhat-utils':
         specifier: workspace:^5.2.0
@@ -1130,7 +1130,7 @@ importers:
   packages/hardhat-slang:
     dependencies:
       '@nomicfoundation/hardhat-errors':
-        specifier: workspace:^3.2.0
+        specifier: workspace:^3.3.0
         version: link:../hardhat-errors
       '@nomicfoundation/hardhat-utils':
         specifier: workspace:^5.4.0
