@@ -344,14 +344,17 @@ describe("request-handlers - e2e", () => {
         ]);
       });
 
-      it("should only resolve the mnemonic when a request needs the accounts", async () => {
+      it("should only resolve the mnemonic and passphrase when a request needs the accounts", async () => {
         const hre = await createMockedNetworkHre(
           {
             networks: {
               localhost: {
                 type: "http",
                 url: "http://localhost:8545",
-                accounts: { mnemonic: configVariable("LAZY_MNEMONIC") },
+                accounts: {
+                  mnemonic: configVariable("LAZY_MNEMONIC"),
+                  passphrase: configVariable("LAZY_PASSPHRASE"),
+                },
               },
             },
           },
@@ -362,7 +365,9 @@ describe("request-handlers - e2e", () => {
         hre.hooks.registerHandlers("configurationVariables", {
           fetchValue: async (_context, variable, _next) => {
             fetchedVariables.push(variable.name);
-            return "couch hunt wisdom giant regret supreme issue sing enroll ankle type husband";
+            return variable.name === "LAZY_MNEMONIC"
+              ? "couch hunt wisdom giant regret supreme issue sing enroll ankle type husband"
+              : "this is a secret";
           },
         });
 
@@ -378,10 +383,58 @@ describe("request-handlers - e2e", () => {
           method: "eth_accounts",
         });
 
-        assert.deepEqual(fetchedVariables, ["LAZY_MNEMONIC"]);
+        assert.deepEqual(fetchedVariables, [
+          "LAZY_MNEMONIC",
+          "LAZY_PASSPHRASE",
+        ]);
         assert.ok(Array.isArray(accounts), "accounts should be an array");
-        assert.equal(accounts[0], "0x4f3e91d2cacd82fffd1f33a0d26d4078401986e9");
+        assert.equal(accounts[0], "0x6955b833d195e49c07fc56fbf0ec387325facb87");
       });
+
+      for (const method of ["eth_call", "eth_estimateGas"]) {
+        it(`should only resolve the private keys for ${method} if it has no from, to use the first account as its sender`, async () => {
+          const hre = await createMockedNetworkHre({
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          });
+
+          const fetchedVariables: string[] = [];
+          hre.hooks.registerHandlers("configurationVariables", {
+            fetchValue: async (_context, variable, _next) => {
+              fetchedVariables.push(variable.name);
+              return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+            },
+          });
+
+          const connection = await hre.network.create({
+            network: "localhost",
+          });
+
+          const account = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266";
+          const to = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
+
+          await connection.provider.request({
+            method,
+            params: [{ from: account, to }],
+          });
+
+          assert.deepEqual(fetchedVariables, []);
+
+          // The mocked node returns the params it receives
+          const params = await connection.provider.request({
+            method,
+            params: [{ to }],
+          });
+
+          assert.deepEqual(fetchedVariables, ["LAZY_PRIVATE_KEY"]);
+          assert.deepEqual(params, [{ to, from: account }]);
+        });
+      }
 
       it("should resolve the private keys before fetching the fees, gas and nonce of a transaction", async () => {
         const hre = await createMockedNetworkHre(
