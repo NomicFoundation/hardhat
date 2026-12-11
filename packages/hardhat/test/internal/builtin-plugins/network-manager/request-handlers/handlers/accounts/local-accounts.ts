@@ -89,7 +89,10 @@ describe("LocalAccountsHandler", () => {
     );
     mockedProvider.setReturnValue("eth_accounts", []);
 
-    localAccountsHandler = new LocalAccountsHandler(mockedProvider, accounts);
+    localAccountsHandler = new LocalAccountsHandler(
+      mockedProvider,
+      async () => accounts,
+    );
   });
 
   describe("resolveRequest", () => {
@@ -146,9 +149,12 @@ describe("LocalAccountsHandler", () => {
       it("should be compatible with parity's implementation", async () => {
         // This test was created by using Parity Ethereum
         // v2.2.5-beta-7fbcdfeed-20181213 and calling eth_sign
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0x6e59a6617c48d76d3b21d722eaba867e16ecf54ab3da7a93724f51812bc6d1aa",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0x6e59a6617c48d76d3b21d722eaba867e16ecf54ab3da7a93724f51812bc6d1aa",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "eth_sign", [
           "0x24f1a362780503D762060C1683864C4066A74b05",
@@ -168,9 +174,12 @@ describe("LocalAccountsHandler", () => {
 
       it("should be compatible with ganache-cli's implementation", async () => {
         // This test was created by using Ganache CLI v6.1.6 (ganache-core: 2.1.5)
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0xf159c85082f4dd4ee472583a37a1b5683c727ec99708f3d94ff05faa7a7a70ce",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0xf159c85082f4dd4ee472583a37a1b5683c727ec99708f3d94ff05faa7a7a70ce",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "eth_sign", [
           "0x0a929c90dd22f0fb09ec38983780530ee30a29a3",
@@ -199,9 +208,12 @@ describe("LocalAccountsHandler", () => {
 
       it("should be compatible with geth's implementation", async () => {
         // This test was created by using Geth 1.8.20-stable
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0xf2d19e944851ea0faa9440e24a22ddab850210cae46b306a3fde4c98b22a0dcb",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0xf2d19e944851ea0faa9440e24a22ddab850210cae46b306a3fde4c98b22a0dcb",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "eth_sign", [
           "0x5Fd8509eABccFFec1d2530e48F55545B49Bd5B5e",
@@ -256,10 +268,13 @@ describe("LocalAccountsHandler", () => {
         // This test was taken from the `eth_signTypedData` example from the
         // EIP-712 specification.
         // <https://eips.ethereum.org/EIPS/eip-712#eth_signtypeddata>
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          // keccak256("cow")
-          "0xc85ef7d79691fe79573b1a7064c19c1a9819ebdbd1faaab1a8ec92344438aaf4",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            // keccak256("cow")
+            "0xc85ef7d79691fe79573b1a7064c19c1a9819ebdbd1faaab1a8ec92344438aaf4",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "eth_signTypedData_v4", [
           "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
@@ -314,10 +329,13 @@ describe("LocalAccountsHandler", () => {
       });
 
       it("should be compatible with stringified JSON input", async () => {
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          // keccak256("cow")
-          "0xc85ef7d79691fe79573b1a7064c19c1a9819ebdbd1faaab1a8ec92344438aaf4",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            // keccak256("cow")
+            "0xc85ef7d79691fe79573b1a7064c19c1a9819ebdbd1faaab1a8ec92344438aaf4",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "eth_signTypedData_v4", [
           "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
@@ -413,9 +431,12 @@ describe("LocalAccountsHandler", () => {
     describe("personal_sign", () => {
       it("should be compatible with geth's implementation", async () => {
         // This test was created by using Geth 1.10.12-unstable and calling personal_sign
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "personal_sign", [
           "0x5417aa2a18a44da0675524453ff108c545382f0d7e26605c56bba47c21b5e979",
@@ -435,9 +456,12 @@ describe("LocalAccountsHandler", () => {
 
       it("should be compatible with metamask's implementation", async () => {
         // This test was created by using Metamask 10.3.0
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "personal_sign", [
           "0x7699f568ecd7753e6ddf75a42fa4c2cc86cbbdc704c9eb1a6b6d4b9d8b8d1519",
@@ -458,9 +482,12 @@ describe("LocalAccountsHandler", () => {
       it("should sign 0x as an empty message", async () => {
         // This test was created by using ethers 6.17.0 and calling
         // wallet.signMessage(new Uint8Array())
-        localAccountsHandler = new LocalAccountsHandler(mockedProvider, [
-          "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
-        ]);
+        localAccountsHandler = new LocalAccountsHandler(
+          mockedProvider,
+          async () => [
+            "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          ],
+        );
 
         const jsonRpcRequest = getJsonRpcRequest(1, "personal_sign", [
           "0x",
@@ -1199,6 +1226,149 @@ describe("LocalAccountsHandler", () => {
       await localAccountsHandler.handle(jsonRpcRequest);
 
       assert.deepEqual(jsonRpcRequest, originalJsonRpcRequest);
+    });
+  });
+
+  describe("private keys resolution", () => {
+    let getPrivateKeysCalls: number;
+
+    function createHandler(
+      getPrivateKeys: () => Promise<string[]>,
+    ): LocalAccountsHandler {
+      return new LocalAccountsHandler(mockedProvider, async () => {
+        getPrivateKeysCalls++;
+        return await getPrivateKeys();
+      });
+    }
+
+    beforeEach(() => {
+      getPrivateKeysCalls = 0;
+    });
+
+    it("should not resolve the private keys for requests that don't need them", async () => {
+      const handler = createHandler(async () => accounts);
+
+      const jsonRpcRequest = getJsonRpcRequest(1, "eth_blockNumber");
+      const res = await handler.handle(jsonRpcRequest);
+
+      assert.deepEqual(res, jsonRpcRequest);
+      assert.equal(getPrivateKeysCalls, 0);
+    });
+
+    it("should resolve the private keys only once", async () => {
+      const handler = createHandler(async () => accounts);
+
+      await handler.handle(getJsonRpcRequest(1, "eth_accounts"));
+      await handler.handle(getJsonRpcRequest(2, "eth_accounts"));
+
+      assert.equal(getPrivateKeysCalls, 1);
+    });
+
+    it("should resolve the private keys only once for concurrent requests", async () => {
+      const handler = createHandler(async () => accounts);
+
+      const [first, second] = await Promise.all([
+        handler.handle(getJsonRpcRequest(1, "eth_accounts")),
+        handler.handle(getJsonRpcRequest(2, "eth_accounts")),
+      ]);
+
+      assert.equal(getPrivateKeysCalls, 1);
+      assert.ok(
+        "result" in first && "result" in second,
+        "Both requests should be resolved",
+      );
+      assert.deepEqual(first.result, second.result);
+    });
+
+    it("should resolve the private keys again if they failed to resolve", async () => {
+      let shouldFail = true;
+      const handler = createHandler(async () => {
+        if (shouldFail) {
+          throw new HardhatError(
+            HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+            { name: "PRIVATE_KEY" },
+          );
+        }
+
+        return accounts;
+      });
+
+      await assertRejectsWithHardhatError(
+        handler.handle(getJsonRpcRequest(1, "eth_accounts")),
+        HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+        { name: "PRIVATE_KEY" },
+      );
+
+      shouldFail = false;
+
+      const res = await handler.handle(getJsonRpcRequest(2, "eth_accounts"));
+
+      assert.equal(getPrivateKeysCalls, 2);
+      assert.ok("result" in res, "The request should be resolved");
+      assert.deepEqual(
+        res.result,
+        accounts.map((pk) => addr.fromPrivateKey(pk).toLowerCase()),
+      );
+    });
+
+    it("should fail concurrent requests together if the private keys fail to resolve, and resolve them again on the next request", async () => {
+      let shouldFail = true;
+      const handler = createHandler(async () => {
+        if (shouldFail) {
+          throw new HardhatError(
+            HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+            { name: "PRIVATE_KEY" },
+          );
+        }
+
+        return accounts;
+      });
+
+      await Promise.all([
+        assertRejectsWithHardhatError(
+          handler.handle(getJsonRpcRequest(1, "eth_accounts")),
+          HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+          { name: "PRIVATE_KEY" },
+        ),
+        assertRejectsWithHardhatError(
+          handler.handle(getJsonRpcRequest(2, "eth_accounts")),
+          HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+          { name: "PRIVATE_KEY" },
+        ),
+      ]);
+
+      assert.equal(getPrivateKeysCalls, 1);
+
+      shouldFail = false;
+
+      const res = await handler.handle(getJsonRpcRequest(3, "eth_accounts"));
+
+      assert.equal(getPrivateKeysCalls, 2);
+      assert.ok("result" in res, "The request should be resolved");
+      assert.deepEqual(
+        res.result,
+        accounts.map((pk) => addr.fromPrivateKey(pk).toLowerCase()),
+      );
+    });
+
+    it("should throw instead of forwarding eth_signTypedData_v4 if the private keys fail to resolve", async () => {
+      const handler = createHandler(async () => {
+        throw new HardhatError(
+          HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+          { name: "PRIVATE_KEY" },
+        );
+      });
+
+      await assertRejectsWithHardhatError(
+        handler.handle(
+          getJsonRpcRequest(1, "eth_signTypedData_v4", [
+            "0x000006d4548a3ac17d72b372ae1e416bf65b8ead",
+            {},
+          ]),
+        ),
+        HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+        { name: "PRIVATE_KEY" },
+      );
     });
   });
 });
