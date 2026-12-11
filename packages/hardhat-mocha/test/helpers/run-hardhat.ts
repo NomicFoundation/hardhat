@@ -2,8 +2,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 /**
- * Spawns the Hardhat CLI as a child process to run the `test mocha` task in a
- * given fixture project.
+ * Spawns the Hardhat CLI as a child process to run tests in a fixture project.
  *
  * Why a subprocess?
  *
@@ -42,7 +41,7 @@ export interface RunHardhatTestResult {
 }
 
 /**
- * Runs `hardhat test mocha --no-compile` in the given fixture directory.
+ * Runs `hardhat test mocha --no-compile` by default in the fixture directory.
  *
  * @param cwd Absolute path to the fixture project (where its `hardhat.config`
  *   lives).
@@ -50,13 +49,15 @@ export interface RunHardhatTestResult {
  *   Useful to seed values the fixture's config or assertions read — e.g.
  *   setting `HH_MOCHA_PARALLEL=true` so the fixture runs Mocha in parallel
  *   mode.
- * @param extraArgs Extra CLI arguments appended after `test mocha
+ * @param extraArgs Extra CLI arguments appended after `test [mocha]
  *   --no-compile` — e.g. `["--grep", "keep"]` to exercise the name filter.
+ * @param task The Hardhat test task to run.
  */
 export async function runHardhatTest(
   cwd: string,
   envOverrides: NodeJS.ProcessEnv = {},
   extraArgs: string[] = [],
+  task: string[] = ["test", "mocha"],
 ): Promise<RunHardhatTestResult> {
   // Build the child env by layering overrides on top of the parent env. Any
   // override key explicitly set to `undefined` is treated as "unset this var
@@ -73,7 +74,7 @@ export async function runHardhatTest(
 
   const child = spawn(
     process.execPath,
-    [HARDHAT_CLI_PATH, "test", "mocha", "--no-compile", ...extraArgs],
+    [HARDHAT_CLI_PATH, ...task, "--no-compile", ...extraArgs],
     {
       cwd,
       env,
