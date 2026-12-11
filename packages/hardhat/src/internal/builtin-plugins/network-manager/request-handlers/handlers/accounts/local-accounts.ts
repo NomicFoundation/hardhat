@@ -23,6 +23,7 @@ import {
   bytesToBigInt,
   bytesToNumber,
 } from "@nomicfoundation/hardhat-utils/number";
+import { AsyncMutex } from "@nomicfoundation/hardhat-utils/synchronization";
 import {
   rpcAddress,
   rpcAny,
@@ -38,6 +39,12 @@ import { getRequestParams } from "../../../json-rpc.js";
 import { ChainId } from "../chain-id/chain-id.js";
 
 const EXTRA_ENTROPY = false;
+
+interface LocalAccounts {
+  addresses: string[];
+  addressToPrivateKey: Map<string, Uint8Array>;
+}
+
 export class LocalAccountsHandler extends ChainId implements RequestHandler {
   readonly #methods: ReadonlySet<string> = new Set([
     "eth_accounts",
@@ -48,18 +55,25 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     "eth_sendTransaction",
   ]);
 
-  readonly #localAccountsHexPrivateKeys: string[];
+  readonly #getPrivateKeys: () => Promise<string[]>;
+  readonly #localAccountsMutex = new AsyncMutex();
 
-  #addressToPrivateKey: Map<string, Uint8Array> | undefined;
-  #addresses: string[] | undefined;
+  #localAccounts: LocalAccounts | undefined;
 
+  /**
+   * @param provider The provider to forward the requests to.
+   * @param getPrivateKeys Returns the hex-encoded private keys of the local
+   * accounts. It's only called when a request needs them, as resolving them
+   * can prompt the user (e.g. for the keystore password). If it fails, it's
+   * called again by the next request that needs them.
+   */
   constructor(
     provider: EthereumProvider,
-    localAccountsHexPrivateKeys: string[],
+    getPrivateKeys: () => Promise<string[]>,
   ) {
     super(provider);
 
-    this.#localAccountsHexPrivateKeys = localAccountsHexPrivateKeys;
+    this.#getPrivateKeys = getPrivateKeys;
   }
 
   public isSupportedMethod(jsonRpcRequest: JsonRpcRequest): boolean {
@@ -83,26 +97,26 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     return jsonRpcRequest;
   }
 
-  async #getAddressesAndPrivateKeysMap(): Promise<{
-    addresses: string[];
-    addressToPrivateKey: Map<string, Uint8Array>;
-  }> {
-    if (
-      this.#addresses === undefined ||
-      this.#addressToPrivateKey === undefined
-    ) {
-      const { addresses, addressToPrivateKey } =
-        await this.#initializeAddressesFromPrivateKeys(
-          this.#localAccountsHexPrivateKeys,
-        );
-      this.#addresses = addresses;
-      this.#addressToPrivateKey = addressToPrivateKey;
+  async #getAddressesAndPrivateKeysMap(): Promise<LocalAccounts> {
+    if (this.#localAccounts === undefined) {
+      // The mutex prevents concurrent requests from resolving the private keys
+      // more than once
+      this.#localAccounts = await this.#localAccountsMutex.exclusiveRun(
+        async () => {
+          // We check again in case another request resolved them while we
+          // were waiting for the mutex
+          if (this.#localAccounts !== undefined) {
+            return this.#localAccounts;
+          }
+
+          return await this.#initializeAddressesFromPrivateKeys(
+            await this.#getPrivateKeys(),
+          );
+        },
+      );
     }
 
-    return {
-      addresses: this.#addresses,
-      addressToPrivateKey: this.#addressToPrivateKey,
-    };
+    return this.#localAccounts;
   }
 
   async #resolveRequest(
@@ -313,7 +327,7 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
 
   async #initializeAddressesFromPrivateKeys(
     localAccountsHexPrivateKeys: string[],
-  ) {
+  ): Promise<LocalAccounts> {
     if (microEthSigner === undefined) {
       microEthSigner = await import("micro-eth-signer");
     }

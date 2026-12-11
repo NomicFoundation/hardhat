@@ -1,3 +1,4 @@
+import type { HttpNetworkHDAccountsConfig } from "../../../../../../../src/types/config.js";
 import type { JsonRpcResponse } from "../../../../../../../src/types/providers.js";
 
 import assert from "node:assert/strict";
@@ -11,6 +12,7 @@ import {
   isJsonRpcResponse,
 } from "../../../../../../../src/internal/builtin-plugins/network-manager/json-rpc.js";
 import { HDWalletHandler } from "../../../../../../../src/internal/builtin-plugins/network-manager/request-handlers/handlers/accounts/hd-wallet-handler.js";
+import { FixedValueConfigurationVariable } from "../../../../../../../src/internal/core/configuration-variables.js";
 import { EthereumMockedProvider } from "../../ethereum-mocked-provider.js";
 
 function getResult(res: JsonRpcResponse | null): string[] {
@@ -29,14 +31,30 @@ describe("HDWalletHandler", () => {
     "couch hunt wisdom giant regret supreme issue sing enroll ankle type husband";
   const hdpath = "m/44'/60'/0'/0/";
 
-  beforeEach(async () => {
+  function hdAccounts({
+    path = hdpath,
+    initialIndex = 0,
+    count = 10,
+    passphrase = "",
+  }: {
+    path?: string;
+    initialIndex?: number;
+    count?: number;
+    passphrase?: string;
+  } = {}): HttpNetworkHDAccountsConfig {
+    return {
+      mnemonic: new FixedValueConfigurationVariable(mnemonic),
+      path,
+      initialIndex,
+      count,
+      passphrase: new FixedValueConfigurationVariable(passphrase),
+    };
+  }
+
+  beforeEach(() => {
     mockedProvider = new EthereumMockedProvider();
 
-    hdWalletHandler = await HDWalletHandler.create(
-      mockedProvider,
-      mnemonic,
-      hdpath,
-    );
+    hdWalletHandler = new HDWalletHandler(mockedProvider, hdAccounts());
   });
 
   it("should generate a valid address", async () => {
@@ -54,13 +72,9 @@ describe("HDWalletHandler", () => {
   it("should generate a valid address with passphrase", async () => {
     const passphrase = "this is a secret";
 
-    hdWalletHandler = await HDWalletHandler.create(
+    hdWalletHandler = new HDWalletHandler(
       mockedProvider,
-      mnemonic,
-      hdpath,
-      0,
-      10,
-      passphrase,
+      hdAccounts({ passphrase }),
     );
 
     const jsonRpcRequest = getJsonRpcRequest(1, "eth_accounts");
@@ -75,11 +89,9 @@ describe("HDWalletHandler", () => {
   });
 
   it("should generate a valid address when given a different index", async () => {
-    hdWalletHandler = await HDWalletHandler.create(
+    hdWalletHandler = new HDWalletHandler(
       mockedProvider,
-      mnemonic,
-      hdpath,
-      1,
+      hdAccounts({ initialIndex: 1 }),
     );
 
     const jsonRpcRequest = getJsonRpcRequest(1, "eth_accounts");
@@ -94,12 +106,9 @@ describe("HDWalletHandler", () => {
   });
 
   it("should generate 2 accounts", async () => {
-    hdWalletHandler = await HDWalletHandler.create(
+    hdWalletHandler = new HDWalletHandler(
       mockedProvider,
-      mnemonic,
-      hdpath,
-      0,
-      2,
+      hdAccounts({ count: 2 }),
     );
 
     const jsonRpcRequest = getJsonRpcRequest(1, "eth_accounts");
@@ -118,10 +127,9 @@ describe("HDWalletHandler", () => {
 
   describe("HDPath formatting", () => {
     it("should work if it doesn't end in a /", async () => {
-      hdWalletHandler = await HDWalletHandler.create(
+      hdWalletHandler = new HDWalletHandler(
         mockedProvider,
-        mnemonic,
-        "m/44'/60'/0'/0",
+        hdAccounts({ path: "m/44'/60'/0'/0" }),
       );
 
       const jsonRpcRequest = getJsonRpcRequest(1, "eth_accounts");
@@ -136,50 +144,55 @@ describe("HDWalletHandler", () => {
     });
 
     it("should throw if the path is invalid", async () => {
+      const getAccounts = (path: string) =>
+        new HDWalletHandler(mockedProvider, hdAccounts({ path })).handle(
+          getJsonRpcRequest(1, "eth_accounts"),
+        );
+
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, ""),
+        getAccounts(""),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m/"),
+        getAccounts("m/"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m/" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m//"),
+        getAccounts("m//"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m//" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m/'"),
+        getAccounts("m/'"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m/'" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m/0''"),
+        getAccounts("m/0''"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m/0''" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "ghj"),
+        getAccounts("ghj"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "ghj" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m:/44'/60'/0'/0"),
+        getAccounts("m:/44'/60'/0'/0"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m:/44'/60'/0'/0" },
       );
 
       await assertRejectsWithHardhatError(
-        HDWalletHandler.create(mockedProvider, mnemonic, "m/44':/60'/0'/0"),
+        getAccounts("m/44':/60'/0'/0"),
         HardhatError.ERRORS.CORE.NETWORK.INVALID_HD_PATH,
         { path: "m/44':/60'/0'/0" },
       );

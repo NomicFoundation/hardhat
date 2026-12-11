@@ -294,6 +294,85 @@ describe("request-handlers - e2e", () => {
           { configVariable: `the configuration variable "SHORT_PRIVATE_KEY"` },
         );
       });
+
+      it("should only resolve the private keys when a request needs the accounts", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          },
+          { eth_blockNumber: "0x1" },
+        );
+
+        const fetchedVariables: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            fetchedVariables.push(variable.name);
+            return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({ method: "eth_blockNumber" });
+
+        assert.deepEqual(fetchedVariables, []);
+
+        const accounts = await connection.provider.request({
+          method: "eth_accounts",
+        });
+
+        assert.deepEqual(fetchedVariables, ["LAZY_PRIVATE_KEY"]);
+        assert.deepEqual(accounts, [
+          "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        ]);
+      });
+
+      it("should only resolve the mnemonic when a request needs the accounts", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: { mnemonic: configVariable("LAZY_MNEMONIC") },
+              },
+            },
+          },
+          { eth_blockNumber: "0x1" },
+        );
+
+        const fetchedVariables: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            fetchedVariables.push(variable.name);
+            return "couch hunt wisdom giant regret supreme issue sing enroll ankle type husband";
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({ method: "eth_blockNumber" });
+
+        assert.deepEqual(fetchedVariables, []);
+
+        const accounts = await connection.provider.request({
+          method: "eth_accounts",
+        });
+
+        assert.deepEqual(fetchedVariables, ["LAZY_MNEMONIC"]);
+        assert.ok(Array.isArray(accounts), "accounts should be an array");
+        assert.equal(accounts[0], "0x4f3e91d2cacd82fffd1f33a0d26d4078401986e9");
+      });
     });
   });
 });

@@ -110,27 +110,24 @@ export async function createHandlersArray<
     );
   }
 
+  // The handlers resolve the accounts' private keys only when a request needs
+  // them, as resolving them can prompt the user (e.g. for the keystore
+  // password)
   if (networkConfig.type === "http") {
     const accounts = networkConfig.accounts;
 
     if (Array.isArray(accounts)) {
-      const resolvedAccounts = await Promise.all(
-        accounts.map((acc) => getPrivateKey(acc)),
-      );
-
       requestHandlers.push(
-        new LocalAccountsHandler(networkConnection.provider, resolvedAccounts),
+        new LocalAccountsHandler(
+          networkConnection.provider,
+          async () =>
+            await Promise.all(accounts.map((acc) => getPrivateKey(acc))),
+        ),
       );
     } else if (isHttpNetworkHdAccountsConfig(accounts)) {
-      const hdWalletHandler = await HDWalletHandler.create(
-        networkConnection.provider,
-        await accounts.mnemonic.get(),
-        accounts.path,
-        accounts.initialIndex,
-        accounts.count,
-        await accounts.passphrase.get(),
+      requestHandlers.push(
+        new HDWalletHandler(networkConnection.provider, accounts),
       );
-      requestHandlers.push(hdWalletHandler);
     }
   }
 

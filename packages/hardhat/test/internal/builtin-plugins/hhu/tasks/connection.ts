@@ -62,7 +62,7 @@ describe("withConnection", () => {
       server = new JsonRpcServerImplementation({
         hostname: "127.0.0.1",
         port: 0,
-        provider: new MockEthereumProvider({ eth_chainId: "0x1" }),
+        provider: new MockEthereumProvider(),
       });
 
       const { address, port } = await server.listen();
@@ -90,15 +90,16 @@ describe("withConnection", () => {
       );
     }
 
-    const chainId = async (connection: NetworkConnection) =>
-      await connection.provider.request({ method: "eth_chainId" });
+    // The accounts are only resolved by requests that need them
+    const accounts = async (connection: NetworkConnection) =>
+      await connection.provider.request({ method: "eth_accounts" });
 
     it("drops its accounts when read-only, so they are never resolved", async () => {
       const hre = await createHre();
 
-      assert.equal(
-        await withConnection(hre, chainId, { readOnly: true }),
-        "0x1",
+      assert.deepEqual(
+        await withConnection(hre, accounts, { readOnly: true }),
+        [],
       );
     });
 
@@ -106,7 +107,7 @@ describe("withConnection", () => {
       const hre = await createHre();
 
       await assertRejectsWithHardhatError(
-        withConnection(hre, chainId),
+        withConnection(hre, accounts),
         HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
         { name: UNSET_VARIABLE },
       );
