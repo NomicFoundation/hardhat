@@ -189,8 +189,10 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
       }
 
       // if we don't manage the address, the method is forwarded
-      const privateKey = await this.#getPrivateKeyForAddressOrNull(address);
-      if (privateKey !== null) {
+      const { addressToPrivateKey } =
+        await this.#getAddressesAndPrivateKeysMap();
+      const privateKey = addressToPrivateKey.get(bytesToHexString(address));
+      if (privateKey !== undefined) {
         if (microEthSigner === undefined) {
           microEthSigner = await import("micro-eth-signer");
         }
@@ -346,16 +348,6 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     }
 
     return pk;
-  }
-
-  async #getPrivateKeyForAddressOrNull(
-    address: Uint8Array,
-  ): Promise<Uint8Array | null> {
-    try {
-      return await this.#getPrivateKeyForAddress(address);
-    } catch {
-      return null;
-    }
   }
 
   async #getNonce(address: Uint8Array): Promise<bigint> {
