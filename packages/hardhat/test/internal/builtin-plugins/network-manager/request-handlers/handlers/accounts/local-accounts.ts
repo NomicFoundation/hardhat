@@ -1311,6 +1311,46 @@ describe("LocalAccountsHandler", () => {
       );
     });
 
+    it("should fail concurrent requests together if the private keys fail to resolve, and resolve them again on the next request", async () => {
+      let shouldFail = true;
+      const handler = createHandler(async () => {
+        if (shouldFail) {
+          throw new HardhatError(
+            HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+            { name: "PRIVATE_KEY" },
+          );
+        }
+
+        return accounts;
+      });
+
+      await Promise.all([
+        assertRejectsWithHardhatError(
+          handler.handle(getJsonRpcRequest(1, "eth_accounts")),
+          HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+          { name: "PRIVATE_KEY" },
+        ),
+        assertRejectsWithHardhatError(
+          handler.handle(getJsonRpcRequest(2, "eth_accounts")),
+          HardhatError.ERRORS.CORE.GENERAL.ENV_VAR_NOT_FOUND,
+          { name: "PRIVATE_KEY" },
+        ),
+      ]);
+
+      assert.equal(getPrivateKeysCalls, 1);
+
+      shouldFail = false;
+
+      const res = await handler.handle(getJsonRpcRequest(3, "eth_accounts"));
+
+      assert.equal(getPrivateKeysCalls, 2);
+      assert.ok("result" in res, "The request should be resolved");
+      assert.deepEqual(
+        res.result,
+        accounts.map((pk) => addr.fromPrivateKey(pk).toLowerCase()),
+      );
+    });
+
     it("should throw instead of forwarding eth_signTypedData_v4 if the private keys fail to resolve", async () => {
       const handler = createHandler(async () => {
         throw new HardhatError(

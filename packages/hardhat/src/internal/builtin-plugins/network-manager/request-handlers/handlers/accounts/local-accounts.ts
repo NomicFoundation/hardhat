@@ -23,7 +23,6 @@ import {
   bytesToBigInt,
   bytesToNumber,
 } from "@nomicfoundation/hardhat-utils/number";
-import { AsyncMutex } from "@nomicfoundation/hardhat-utils/synchronization";
 import {
   rpcAddress,
   rpcAny,
@@ -56,9 +55,8 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
   ]);
 
   readonly #getPrivateKeys: () => Promise<string[]>;
-  readonly #localAccountsMutex = new AsyncMutex();
 
-  #localAccounts: LocalAccounts | undefined;
+  #localAccounts: Promise<LocalAccounts> | undefined;
 
   /**
    * @param provider The provider to forward the requests to.
@@ -106,25 +104,26 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
   }
 
   async #getAddressesAndPrivateKeysMap(): Promise<LocalAccounts> {
+    // Concurrent requests share this promise, so the private keys are resolved
+    // only once
     if (this.#localAccounts === undefined) {
-      // The mutex prevents concurrent requests from resolving the private keys
-      // more than once
-      this.#localAccounts = await this.#localAccountsMutex.exclusiveRun(
-        async () => {
-          // We check again in case another request resolved them while we
-          // were waiting for the mutex
-          if (this.#localAccounts !== undefined) {
-            return this.#localAccounts;
-          }
-
-          return await this.#initializeAddressesFromPrivateKeys(
-            await this.#getPrivateKeys(),
-          );
-        },
-      );
+      this.#localAccounts = this.#initializeAddressesFromPrivateKeys();
     }
 
-    return this.#localAccounts;
+    const localAccounts = this.#localAccounts;
+
+    try {
+      return await localAccounts;
+    } catch (error) {
+      ensureError(error);
+
+      // We clear it, so that the next request resolves the private keys again
+      if (this.#localAccounts === localAccounts) {
+        this.#localAccounts = undefined;
+      }
+
+      throw error;
+    }
   }
 
   async #resolveRequest(
@@ -333,9 +332,9 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     }
   }
 
-  async #initializeAddressesFromPrivateKeys(
-    localAccountsHexPrivateKeys: string[],
-  ): Promise<LocalAccounts> {
+  async #initializeAddressesFromPrivateKeys(): Promise<LocalAccounts> {
+    const localAccountsHexPrivateKeys = await this.#getPrivateKeys();
+
     if (microEthSigner === undefined) {
       microEthSigner = await import("micro-eth-signer");
     }
