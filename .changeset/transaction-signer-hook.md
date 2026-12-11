@@ -1,5 +1,5 @@
 ---
-"@nomicfoundation/hardhat-errors": patch
+"@nomicfoundation/hardhat-errors": minor
 "hardhat": minor
 ---
 
