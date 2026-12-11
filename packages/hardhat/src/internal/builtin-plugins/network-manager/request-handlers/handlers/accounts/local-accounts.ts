@@ -97,6 +97,14 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     return jsonRpcRequest;
   }
 
+  /**
+   * Resolves the private keys of the local accounts, if they haven't been
+   * resolved yet.
+   */
+  public async resolvePrivateKeys(): Promise<void> {
+    await this.#getAddressesAndPrivateKeysMap();
+  }
+
   async #getAddressesAndPrivateKeysMap(): Promise<LocalAccounts> {
     if (this.#localAccounts === undefined) {
       // The mutex prevents concurrent requests from resolving the private keys

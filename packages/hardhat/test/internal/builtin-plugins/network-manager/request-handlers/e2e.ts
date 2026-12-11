@@ -1,4 +1,13 @@
 import type { HttpNetworkHDAccountsUserConfig } from "../../../../../src/types/config.js";
+import type { HookContext } from "../../../../../src/types/hooks.js";
+import type {
+  ChainType,
+  NetworkConnection,
+} from "../../../../../src/types/network.js";
+import type {
+  JsonRpcRequest,
+  JsonRpcResponse,
+} from "../../../../../src/types/providers.js";
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -372,6 +381,83 @@ describe("request-handlers - e2e", () => {
         assert.deepEqual(fetchedVariables, ["LAZY_MNEMONIC"]);
         assert.ok(Array.isArray(accounts), "accounts should be an array");
         assert.equal(accounts[0], "0x4f3e91d2cacd82fffd1f33a0d26d4078401986e9");
+      });
+
+      it("should resolve the private keys before fetching the fees, gas and nonce of a transaction", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          },
+          {
+            eth_chainId: "0x1",
+            eth_getBlockByNumber: {
+              baseFeePerGas: "0x1",
+              gasLimit: numberToHexString(30_000_000),
+            },
+            eth_estimateGas: numberToHexString(21_000),
+            eth_feeHistory: {
+              baseFeePerGas: ["0x1", "0x1"],
+              reward: [["0x1"]],
+            },
+            eth_getTransactionCount: "0x0",
+          },
+        );
+
+        const events: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            events.push(`fetchValue ${variable.name}`);
+            return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+          },
+        });
+
+        // Registered last, so it runs first, and also sees the requests that
+        // the handlers send to the node
+        hre.hooks.registerHandlers("network", {
+          onRequest: async <ChainTypeT extends ChainType | string>(
+            context: HookContext,
+            networkConnection: NetworkConnection<ChainTypeT>,
+            jsonRpcRequest: JsonRpcRequest,
+            next: (
+              nextContext: HookContext,
+              nextNetworkConnection: NetworkConnection<ChainTypeT>,
+              nextJsonRpcRequest: JsonRpcRequest,
+            ) => Promise<JsonRpcResponse>,
+          ) => {
+            events.push(jsonRpcRequest.method);
+            return await next(context, networkConnection, jsonRpcRequest);
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({
+          method: "eth_sendTransaction",
+          params: [
+            {
+              from: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+              to: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+            },
+          ],
+        });
+
+        assert.deepEqual(events, [
+          "eth_sendTransaction",
+          "fetchValue LAZY_PRIVATE_KEY",
+          "eth_getBlockByNumber",
+          "eth_feeHistory",
+          "eth_estimateGas",
+          "eth_getTransactionCount",
+          "eth_chainId",
+        ]);
       });
     });
   });

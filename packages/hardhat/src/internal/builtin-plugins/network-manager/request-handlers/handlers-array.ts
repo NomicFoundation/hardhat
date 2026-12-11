@@ -12,6 +12,7 @@ import { isHttpNetworkHdAccountsConfig } from "../type-validation.js";
 import { AutomaticSenderHandler } from "./handlers/accounts/automatic-sender-handler.js";
 import { FixedSenderHandler } from "./handlers/accounts/fixed-sender-handler.js";
 import { HDWalletHandler } from "./handlers/accounts/hd-wallet-handler.js";
+import { LocalAccountsPreloadHandler } from "./handlers/accounts/local-accounts-preload-handler.js";
 import { LocalAccountsHandler } from "./handlers/accounts/local-accounts.js";
 import { ChainIdValidatorHandler } from "./handlers/chain-id/chain-id-handler.js";
 import { AutomaticGasHandler } from "./handlers/gas/automatic-gas-handler.js";
@@ -21,7 +22,7 @@ import { FixedGasPriceHandler } from "./handlers/gas/fixed-gas-price-handler.js"
 
 /**
  * This function returns an handlers array based on the values in the NetworkConnection and NetworkConfig.
- * The order of the handlers, if all are present, is: chain handler, gas handlers (gasPrice first, then gas), sender handler and accounts handler.
+ * The order of the handlers, if all are present, is: chain handler, accounts preload handler, gas handlers (gasPrice first, then gas), sender handler and accounts handler.
  * The order is important to get a correct result when the handlers are executed.
  */
 export async function createHandlersArray<
@@ -31,6 +32,27 @@ export async function createHandlersArray<
 
   const networkConfig = networkConnection.networkConfig;
 
+  // The handler resolves the accounts' private keys only when a request needs
+  // them, as resolving them can prompt the user (e.g. for the keystore
+  // password)
+  let localAccountsHandler: LocalAccountsHandler | undefined;
+  if (networkConfig.type === "http") {
+    const accounts = networkConfig.accounts;
+
+    if (Array.isArray(accounts)) {
+      localAccountsHandler = new LocalAccountsHandler(
+        networkConnection.provider,
+        async () =>
+          await Promise.all(accounts.map((acc) => getPrivateKey(acc))),
+      );
+    } else if (isHttpNetworkHdAccountsConfig(accounts)) {
+      localAccountsHandler = new HDWalletHandler(
+        networkConnection.provider,
+        accounts,
+      );
+    }
+  }
+
   if (networkConfig.type === "http" && networkConfig.chainId !== undefined) {
     requestHandlers.push(
       new ChainIdValidatorHandler(
@@ -38,6 +60,11 @@ export async function createHandlersArray<
         networkConfig.chainId,
       ),
     );
+  }
+
+  // Before the gas handlers, so a password prompt doesn't make their values stale
+  if (localAccountsHandler !== undefined) {
+    requestHandlers.push(new LocalAccountsPreloadHandler(localAccountsHandler));
   }
 
   if (
@@ -110,25 +137,9 @@ export async function createHandlersArray<
     );
   }
 
-  // The handlers resolve the accounts' private keys only when a request needs
-  // them, as resolving them can prompt the user (e.g. for the keystore
-  // password)
-  if (networkConfig.type === "http") {
-    const accounts = networkConfig.accounts;
-
-    if (Array.isArray(accounts)) {
-      requestHandlers.push(
-        new LocalAccountsHandler(
-          networkConnection.provider,
-          async () =>
-            await Promise.all(accounts.map((acc) => getPrivateKey(acc))),
-        ),
-      );
-    } else if (isHttpNetworkHdAccountsConfig(accounts)) {
-      requestHandlers.push(
-        new HDWalletHandler(networkConnection.provider, accounts),
-      );
-    }
+  // Last, as signing needs the fields set by the handlers above
+  if (localAccountsHandler !== undefined) {
+    requestHandlers.push(localAccountsHandler);
   }
 
   return requestHandlers;
