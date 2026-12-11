@@ -1,4 +1,4 @@
-import type { TransactionSignerResolver } from "./handlers/accounts/transaction-signer-handler.js";
+import type { AccountSignerResolver } from "./handlers/accounts/account-signer-handler.js";
 import type { RequestHandler } from "./types.js";
 import type {
   ChainType,
@@ -10,11 +10,11 @@ import { numberToHexString } from "@nomicfoundation/hardhat-utils/hex";
 import { getPrivateKey } from "../accounts/get-private-key.js";
 import { isHttpNetworkHdAccountsConfig } from "../type-validation.js";
 
+import { AccountSignerHandler } from "./handlers/accounts/account-signer-handler.js";
 import { AutomaticSenderHandler } from "./handlers/accounts/automatic-sender-handler.js";
 import { FixedSenderHandler } from "./handlers/accounts/fixed-sender-handler.js";
 import { HDWalletHandler } from "./handlers/accounts/hd-wallet-handler.js";
 import { LocalAccountsHandler } from "./handlers/accounts/local-accounts.js";
-import { TransactionSignerHandler } from "./handlers/accounts/transaction-signer-handler.js";
 import { ChainIdValidatorHandler } from "./handlers/chain-id/chain-id-handler.js";
 import { AutomaticGasHandler } from "./handlers/gas/automatic-gas-handler.js";
 import { AutomaticGasPriceHandler } from "./handlers/gas/automatic-gas-price-handler.js";
@@ -23,14 +23,14 @@ import { FixedGasPriceHandler } from "./handlers/gas/fixed-gas-price-handler.js"
 
 /**
  * This function returns an handlers array based on the values in the NetworkConnection and NetworkConfig.
- * The order of the handlers, if all are present, is: chain handler, gas handlers (gasPrice first, then gas), sender handler, transaction signer handler and accounts handler.
+ * The order of the handlers, if all are present, is: chain handler, gas handlers (gasPrice first, then gas), sender handler, account signer handler and accounts handler.
  * The order is important to get a correct result when the handlers are executed.
  */
 export async function createHandlersArray<
   ChainTypeT extends ChainType | string,
 >(
   networkConnection: NetworkConnection<ChainTypeT>,
-  resolveTransactionSigner: TransactionSignerResolver,
+  resolveAccountSigner: AccountSignerResolver,
 ): Promise<RequestHandler[]> {
   const requestHandlers = [];
 
@@ -118,10 +118,7 @@ export async function createHandlersArray<
   // This handler runs on every network, so plugins can sign for accounts that
   // neither the node nor the local accounts know.
   requestHandlers.push(
-    new TransactionSignerHandler(
-      networkConnection.provider,
-      resolveTransactionSigner,
-    ),
+    new AccountSignerHandler(networkConnection.provider, resolveAccountSigner),
   );
 
   if (networkConfig.type === "http") {

@@ -1,5 +1,5 @@
 import type {
-  TransactionSigner,
+  AccountSigner,
   UnsignedTransaction,
 } from "../../../../../../types/network.js";
 import type {
@@ -36,27 +36,24 @@ const SECP256K1_N =
 /**
  * Resolves the plugin-provided signer for a sender, if there is one.
  */
-export type TransactionSignerResolver = (
+export type AccountSignerResolver = (
   from: string,
-) => Promise<TransactionSigner | undefined>;
+) => Promise<AccountSigner | undefined>;
 
 /**
  * This handler signs `eth_sendTransaction` requests whose sender has a
- * plugin-provided `TransactionSigner`, and turns them into
+ * plugin-provided `AccountSigner`, and turns them into
  * `eth_sendRawTransaction` requests.
  *
  * It runs after the gas, fee and sender handlers, so the signer gets a filled
  * transaction. Requests whose sender has no signer pass through unchanged.
  */
-export class TransactionSignerHandler
-  extends ChainId
-  implements RequestHandler
-{
-  readonly #resolveSigner: TransactionSignerResolver;
+export class AccountSignerHandler extends ChainId implements RequestHandler {
+  readonly #resolveSigner: AccountSignerResolver;
 
   constructor(
     provider: EthereumProvider,
-    resolveSigner: TransactionSignerResolver,
+    resolveSigner: AccountSignerResolver,
   ) {
     super(provider);
 

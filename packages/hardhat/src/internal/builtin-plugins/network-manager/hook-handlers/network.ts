@@ -56,7 +56,7 @@ export default async (): Promise<Partial<NetworkHooks>> => {
             async (from) =>
               await context.hooks.runHandlerChain(
                 "network",
-                "resolveTransactionSigner",
+                "resolveAccountSigner",
                 [networkConnection, from],
                 async () => undefined,
               ),

@@ -4,8 +4,8 @@ import type { HookContext } from "../../../../../../../src/types/hooks.js";
 import type {
   ChainType,
   NetworkConnection,
-  TransactionSignature,
-  TransactionSigner,
+  Secp256k1Signature,
+  AccountSigner,
   UnsignedTransaction,
 } from "../../../../../../../src/types/network.js";
 
@@ -53,9 +53,9 @@ const INIT_CODE = "0x600a600c600039600a6000f3602a60005260206000f3";
 const SECP256K1_N =
   0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 
-interface RecordingSigner extends TransactionSigner {
+interface RecordingSigner extends AccountSigner {
   readonly calls: UnsignedTransaction[];
-  readonly signatures: TransactionSignature[];
+  readonly signatures: Secp256k1Signature[];
 }
 
 /**
@@ -64,12 +64,11 @@ interface RecordingSigner extends TransactionSigner {
  */
 function createSigner(
   privateKey: string,
-  tweak: (signature: TransactionSignature) => TransactionSignature = (
+  tweak: (signature: Secp256k1Signature) => Secp256k1Signature = (signature) =>
     signature,
-  ) => signature,
 ): RecordingSigner {
   const calls: UnsignedTransaction[] = [];
-  const signatures: TransactionSignature[] = [];
+  const signatures: Secp256k1Signature[] = [];
 
   return {
     calls,
@@ -240,7 +239,7 @@ const TRANSACTION_CASES: Array<{
   },
 ];
 
-describe("TransactionSignerHandler", () => {
+describe("AccountSignerHandler", () => {
   for (const networkType of ["edr-simulated", "http"] as const) {
     describe(`on an ${networkType} network`, () => {
       // The http network connects to a simulated network served over HTTP.
@@ -266,7 +265,7 @@ describe("TransactionSignerHandler", () => {
 
       /**
        * Connects to the network and funds the test accounts. If `signers` is
-       * given, the `resolveTransactionSigner` hook returns `signers[from]`
+       * given, the `resolveAccountSigner` hook returns `signers[from]`
        * and records every address it's asked about in `resolvedAddresses`.
        */
       async function connect({
@@ -274,7 +273,7 @@ describe("TransactionSignerHandler", () => {
         resolvedAddresses = [],
         accounts,
       }: {
-        signers?: Record<string, TransactionSigner>;
+        signers?: Record<string, AccountSigner>;
         resolvedAddresses?: string[];
         accounts?: HttpNetworkAccountsUserConfig;
       } = {}): Promise<NetworkConnection> {
@@ -295,9 +294,7 @@ describe("TransactionSignerHandler", () => {
 
         if (signers !== undefined) {
           hre.hooks.registerHandlers("network", {
-            resolveTransactionSigner: async <
-              ChainTypeT extends ChainType | string,
-            >(
+            resolveAccountSigner: async <ChainTypeT extends ChainType | string>(
               context: HookContext,
               networkConnection: NetworkConnection<ChainTypeT>,
               from: string,
@@ -305,7 +302,7 @@ describe("TransactionSignerHandler", () => {
                 nextContext: HookContext,
                 nextNetworkConnection: NetworkConnection<ChainTypeT>,
                 nextFrom: string,
-              ) => Promise<TransactionSigner | undefined>,
+              ) => Promise<AccountSigner | undefined>,
             ) => {
               resolvedAddresses.push(from);
 

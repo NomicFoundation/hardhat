@@ -1,7 +1,7 @@
 import type {
   ChainType,
   NetworkConnection,
-  TransactionSigner,
+  AccountSigner,
 } from "../../../../types/network.js";
 import type {
   JsonRpcRequest,
@@ -44,8 +44,12 @@ declare module "../../../../types/hooks.js" {
     ): Promise<JsonRpcResponse>;
 
     /**
-     * Provide a handler for this hook to sign the transactions of an account
-     * whose key Hardhat doesn't hold.
+     * Provide a handler for this hook to sign for an account whose key
+     * Hardhat doesn't hold.
+     *
+     * Hardhat only uses the signer to sign transactions for now, but the
+     * hook is named after the account so that it can cover the message
+     * signing methods later without a rename.
      *
      * Hardhat calls this hook for every `eth_sendTransaction` request whose
      * `from` is a valid address, on every network, after it has filled the
@@ -63,7 +67,7 @@ declare module "../../../../types/hooks.js" {
      * @param next A function to call the next handler for this hook.
      * @returns A signer for `from`, or `undefined` if no plugin signs for it.
      */
-    resolveTransactionSigner<ChainTypeT extends ChainType | string>(
+    resolveAccountSigner<ChainTypeT extends ChainType | string>(
       context: HookContext,
       networkConnection: NetworkConnection<ChainTypeT>,
       from: string,
@@ -71,8 +75,8 @@ declare module "../../../../types/hooks.js" {
         nextContext: HookContext,
         nextNetworkConnection: NetworkConnection<ChainTypeT>,
         nextFrom: string,
-      ) => Promise<TransactionSigner | undefined>,
-    ): Promise<TransactionSigner | undefined>;
+      ) => Promise<AccountSigner | undefined>,
+    ): Promise<AccountSigner | undefined>;
 
     /**
      * Hook triggered when the coverage data is received from EDR.

@@ -163,7 +163,7 @@ export interface JsonRpcServer {
 
 /**
  * A transaction that Hardhat has filled and serialized, and that a
- * {@link TransactionSigner} is asked to sign.
+ * {@link AccountSigner} is asked to sign.
  *
  * The decoded fields are there for signers that check or display what they
  * sign. The access list and the authorization list are only part of
@@ -211,13 +211,14 @@ export interface UnsignedTransaction {
 }
 
 /**
- * A secp256k1 signature of an {@link UnsignedTransaction}'s hash.
+ * A secp256k1 signature of a digest, like an {@link UnsignedTransaction}'s
+ * hash.
  *
  * Hardhat accepts high-S signatures, like the ones some cloud KMSs return,
  * and converts them to the equivalent low-S signature (`s` becomes `n - s`
- * and `yParity` flips) before adding them to the transaction.
+ * and `yParity` flips) before using them.
  */
-export interface TransactionSignature {
+export interface Secp256k1Signature {
   readonly r: bigint;
   readonly s: bigint;
 
@@ -229,9 +230,9 @@ export interface TransactionSignature {
  * Signs transactions for an account whose key Hardhat doesn't hold, like a
  * key in a cloud KMS, an HSM or a hardware wallet.
  *
- * Plugins provide one through the `network#resolveTransactionSigner` hook.
+ * Plugins provide one through the `network#resolveAccountSigner` hook.
  */
-export interface TransactionSigner {
+export interface AccountSigner {
   /**
    * Signs a transaction that Hardhat has filled.
    *
@@ -244,5 +245,5 @@ export interface TransactionSigner {
    */
   signTransaction(
     transaction: UnsignedTransaction,
-  ): Promise<TransactionSignature>;
+  ): Promise<Secp256k1Signature>;
 }
