@@ -149,6 +149,19 @@ export async function getBalanceChanges(
   );
   const txBlockNumber = txReceipt.blockNumber;
 
+  const block = await ethers.provider.getBlock(txReceipt.blockHash, false);
+
+  assertIsNotNull(
+    block,
+    "The transaction's block cannot be fetched from the network",
+  );
+
+  chaiAssert.equal(
+    block.transactions.length,
+    1,
+    "There should be only 1 transaction in the block",
+  );
+
   const balancesAfter = await getBalances(ethers, accounts, txBlockNumber);
   const balancesBefore = await getBalances(ethers, accounts, txBlockNumber - 1);
 
