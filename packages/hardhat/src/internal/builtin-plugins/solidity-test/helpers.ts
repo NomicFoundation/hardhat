@@ -22,7 +22,6 @@ import {
 import { toBigInt } from "@nomicfoundation/hardhat-utils/bigint";
 import { hexStringToBytes } from "@nomicfoundation/hardhat-utils/hex";
 import { shortenPath } from "@nomicfoundation/hardhat-utils/path";
-import { lt } from "semver";
 
 import { ALWAYS_COLLECT_STACK_TRACES_VERBOSITY } from "../../constants.js";
 import { resolveHardfork } from "../network-manager/config-resolution.js";
@@ -34,12 +33,6 @@ import {
 import { verbosityToIncludeTraces } from "../network-manager/edr/utils/trace-formatters.js";
 
 import { formatArtifactId } from "./formatters.js";
-
-/**
- * The oldest solc version EDR can parse. Inline config and EIP-712 collection
- * parse every selected test source.
- */
-const OLDEST_PARSABLE_SOLC_VERSION = "0.8.0";
 
 interface SolidityTestConfigParams {
   chainType: ChainType;
@@ -290,61 +283,6 @@ export function warnDeprecatedTestFail(
   });
 }
 
-/** A source backing at least one of the test suites a run selected. */
-export interface SelectedTestSource {
-  /** The solc source name, which EDR keys its sources by. */
-  sourceName: string;
-  /** The user-facing path of the source. */
-  userSourceName: string;
-  /** The absolute path of the source on disk. */
-  path: string;
-  /** The solc version the source's artifact was compiled with. */
-  solcVersion: string;
-}
-
-export interface TestSourcePathsSelection {
-  /**
-   * The paths of every selected source, or `undefined` when one of them is too
-   * old to parse, which disables collection for the whole run.
-   */
-  testSourcePaths: Record<string, string> | undefined;
-  /**
-   * The user-facing paths of the sources that are too old to parse, sorted and
-   * deduplicated. Empty when `testSourcePaths` is defined.
-   */
-  unparsableSources: string[];
-}
-
-/**
- * A non-empty map must name every selected source, and EDR rejects the run if
- * any is too old to parse. So one source older than
- * `OLDEST_PARSABLE_SOLC_VERSION` disables collection for the whole run.
- */
-export function selectTestSourcePaths(
-  sources: SelectedTestSource[],
-): TestSourcePathsSelection {
-  const unparsableSources = Array.from(
-    new Set(
-      sources
-        .filter(({ solcVersion }) =>
-          lt(solcVersion, OLDEST_PARSABLE_SOLC_VERSION),
-        )
-        .map(({ userSourceName }) => userSourceName),
-    ),
-  ).sort();
-
-  if (unparsableSources.length > 0) {
-    return { testSourcePaths: undefined, unparsableSources };
-  }
-
-  return {
-    testSourcePaths: Object.fromEntries(
-      sources.map(({ sourceName, path }) => [sourceName, path]),
-    ),
-    unparsableSources,
-  };
-}
-
 export function warnAmbiguousImports(
   ambiguousImports: AmbiguousImport[],
 ): void {
@@ -355,15 +293,6 @@ export function warnAmbiguousImports(
     )
     .join("\n");
   const warningMessage = `${styleText("yellow", "Warning")}: Each of these import paths resolves to a different file depending on the file importing it:\n${imports}\nThe EIP-712 cheatcodes follow an import path to a single file, the first one listed, so a struct reached through it from another file may be the wrong definition.\n`;
-
-  console.warn(warningMessage);
-}
-
-export function warnUnparsableTestSources(userSourceNames: string[]): void {
-  const sources = userSourceNames
-    .map((userSourceName) => `- ${userSourceName}`)
-    .join("\n");
-  const warningMessage = `${styleText("yellow", "Warning")}: These test sources were compiled with a Solidity version older than ${OLDEST_PARSABLE_SOLC_VERSION}, which cannot be parsed:\n${sources}\nInline test configuration and the EIP-712 cheatcodes are disabled for this whole run.\n`;
 
   console.warn(warningMessage);
 }

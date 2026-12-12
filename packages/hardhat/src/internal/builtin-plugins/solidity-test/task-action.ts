@@ -41,10 +41,8 @@ import {
 import { collectEip712ExcludedPaths } from "./eip712-exclusions.js";
 import {
   isTestSuiteArtifact,
-  selectTestSourcePaths,
   warnAmbiguousImports,
   warnDeprecatedTestFail,
-  warnUnparsableTestSources,
   solidityTestConfigToSolidityTestRunnerConfigArgs,
   writeTestRunOutput,
 } from "./helpers.js";
@@ -224,51 +222,40 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
     ({ edrArtifact }) => edrArtifact.id,
   );
 
-  // Maps each test suite's solc source name to its absolute path on disk. EDR
-  // reads those to collect the inline test configuration and the EIP-712 struct
-  // definitions.
-  const { testSourcePaths, unparsableSources } = selectTestSourcePaths(
-    testSuiteArtifacts.map(({ userSourceName, edrArtifact }) => ({
-      sourceName: edrArtifact.id.source,
-      userSourceName,
-      path: resolveFromRoot(hre.config.paths.root, userSourceName),
-      solcVersion: edrArtifact.id.solcVersion,
-    })),
+  // Maps the solc source name of every selected suite's source to its absolute
+  // path on disk. EDR reads those to collect the inline test configuration and
+  // the EIP-712 struct definitions. EDR skips a source it cannot parse, warning
+  // on the suites that source backs.
+  const testSourcePaths = Object.fromEntries(
+    testSuiteArtifacts.map(({ userSourceName, edrArtifact }) => [
+      edrArtifact.id.source,
+      resolveFromRoot(hre.config.paths.root, userSourceName),
+    ]),
   );
 
-  if (unparsableSources.length > 0) {
-    warnUnparsableTestSources(unparsableSources);
+  // The build resolved these imports but doesn't keep the resolution, so
+  // it's redone here: one more pass over the test sources and their imports.
+  const importMappingsCollector = new ImportMappingsCollector();
+
+  const dependencyGraph = await buildDependencyGraph(
+    testRootPathsToRun,
+    hre.config.paths.root,
+    readSourceFileFactory(hre.hooks),
+    hre.hooks,
+    importMappingsCollector.onImportResolved,
+  );
+
+  if (importMappingsCollector.ambiguousImports.length > 0) {
+    warnAmbiguousImports(importMappingsCollector.ambiguousImports);
   }
 
-  let importMappings: Record<string, string> | undefined;
-  let eip712ExcludedPaths: string[] | undefined;
-  if (testSourcePaths !== undefined) {
-    // The build resolved these imports but doesn't keep the resolution, so
-    // it's redone here: one more pass over the test sources and their imports.
-    const importMappingsCollector = new ImportMappingsCollector();
-
-    const dependencyGraph = await buildDependencyGraph(
-      testRootPathsToRun,
-      hre.config.paths.root,
-      readSourceFileFactory(hre.hooks),
-      hre.hooks,
-      importMappingsCollector.onImportResolved,
-    );
-
-    importMappings = importMappingsCollector.importMappings;
-
-    if (importMappingsCollector.ambiguousImports.length > 0) {
-      warnAmbiguousImports(importMappingsCollector.ambiguousImports);
-    }
-
-    // EDR follows the same imports, so the graph holds every file it can
-    // reach, which is every file an `exclude` glob could apply to.
-    eip712ExcludedPaths = collectEip712ExcludedPaths(
-      dependencyGraph.getAllFiles(),
-      selectedTestProfile.eip712Types.exclude,
-      hre.config.paths.root,
-    );
-  }
+  // EDR follows the same imports, so the graph holds every file it can
+  // reach, which is every file an `exclude` glob could apply to.
+  const eip712ExcludedPaths = collectEip712ExcludedPaths(
+    dependencyGraph.getAllFiles(),
+    selectedTestProfile.eip712Types.exclude,
+    hre.config.paths.root,
+  );
 
   console.log("Running Solidity tests");
   console.log();
@@ -317,7 +304,7 @@ const runSolidityTests: NewTaskActionFunction<TestActionArguments> = async (
         hre.globalOptions.gasStats ||
         hre.globalOptions.gasStatsJson !== undefined,
       testSourcePaths,
-      importMappings,
+      importMappings: importMappingsCollector.importMappings,
       eip712ExcludedPaths,
       testProfile: testProfileName,
       declaredTestProfiles: Object.keys(hre.config.test.solidity.profiles),
