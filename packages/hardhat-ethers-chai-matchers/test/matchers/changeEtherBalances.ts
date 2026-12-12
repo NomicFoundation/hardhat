@@ -233,6 +233,36 @@ describe("INTEGRATION: changeEtherBalances matcher", { timeout: 60000 }, () => {
           ).to.changeEtherBalances(ethers, [sender], [-200]);
         });
 
+        it("should fail when block contains more than one transaction", async () => {
+          await provider.request({
+            method: "evm_setAutomine",
+            params: [false],
+          });
+
+          // we set a gas limit to avoid using the whole block gas limit
+          await sender.sendTransaction({
+            to: receiver.address,
+            value: 200,
+            gasLimit: 30_000,
+          });
+
+          await provider.request({ method: "evm_setAutomine", params: [true] });
+
+          await expect(
+            expect(() =>
+              sender.sendTransaction({
+                to: receiver.address,
+                value: 200,
+                gasLimit: 30_000,
+              }),
+            ).to.changeEtherBalances(ethers, [sender, receiver], [-200, 200], {
+              includeFee: true,
+            }),
+          ).to.be.eventually.rejectedWith(
+            "There should be only 1 transaction in the block: expected 2 to equal 1",
+          );
+        });
+
         it("should pass when negated and numbers don't match", async () => {
           await expect(() =>
             sender.sendTransaction({
