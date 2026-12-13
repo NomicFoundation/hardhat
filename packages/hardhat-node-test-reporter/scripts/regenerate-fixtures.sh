@@ -3,7 +3,7 @@ set -euo pipefail
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
-cd $DIR/..
+cd "$DIR/.."
 
 pnpm build
 
@@ -52,7 +52,8 @@ for dir in $dirs; do
     node --import tsx/esm --test --test-reporter=./dist/src/reporter.js $options $dir/*.ts > "$result_txt" || true # Ignore failures, as they are expected
 
   if grep -q '^Node\.js' "$result_txt"; then
-    sed -i '1,/^Node\.js/d' "$result_txt";
+    sed -i.bak '1,/^Node\.js/d' "$result_txt"
+    rm "$result_txt.bak"
   fi
 
   cat "$result_txt" | aha --black > "$result_html";
