@@ -124,7 +124,7 @@ export class EdrProvider extends BaseProvider {
   public static async createContractDecoderFromProject(
     artifactsDir: string,
   ): Promise<ContractDecoder> {
-    return ContractDecoder.fromProject({
+    return await ContractDecoder.fromProject({
       artifactsDir,
       ignoreContracts: false,
     });
