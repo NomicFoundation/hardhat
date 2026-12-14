@@ -121,6 +121,35 @@ describe("solc-versions", () => {
       assert.deepEqual(supportedSolcVersions, expected);
     });
 
+    it("should accept a configured solc prerelease", async () => {
+      const solidityConfig = {
+        compilers: [
+          {
+            version: "0.8.28",
+            settings: {},
+          },
+          {
+            version: "0.9.0-pre.1",
+            settings: {},
+          },
+        ],
+        overrides: {
+          "contracts/Foo.sol": {
+            version: "0.8.35-pre.1",
+            settings: {},
+          },
+        },
+        isolated: false,
+        preferWasm: false,
+      };
+      const expected = ["0.8.28", "0.9.0-pre.1", "0.8.35-pre.1"];
+
+      const supportedSolcVersions =
+        resolveSupportedSolcVersions(solidityConfig);
+
+      assert.deepEqual(supportedSolcVersions, expected);
+    });
+
     it("should throw if any version is below Etherscan supported version (compilers)", async () => {
       const solidityConfig = {
         compilers: [
@@ -262,6 +291,15 @@ describe("solc-versions", () => {
         assert.deepEqual(
           filterVersionsByInferred(versions, { type: "unknown" }),
           versions,
+        );
+      });
+
+      it("should keep configured prereleases", () => {
+        assert.deepEqual(
+          filterVersionsByInferred(["0.8.28", "0.9.0-pre.1"], {
+            type: "unknown",
+          }),
+          ["0.8.28", "0.9.0-pre.1"],
         );
       });
     });

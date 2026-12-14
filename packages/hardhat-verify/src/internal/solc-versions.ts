@@ -44,7 +44,9 @@ export function resolveSupportedSolcVersions({
   }
 
   const unsupportedSolcVersions = solcVersions.filter((version) => {
-    const parsed = parseVersion(version);
+    // Hardhat can compile with a solc prerelease (e.g. `0.9.0-pre.1`), so it
+    // is checked against the minimum by its `MAJOR.MINOR.PATCH`.
+    const parsed = parseVersion(version, { allowPrerelease: true });
     return (
       parsed === undefined || lowerThan(parsed, MIN_SUPPORTED_SOLC_VERSION)
     );
@@ -80,6 +82,12 @@ export function filterVersionsByInferred(
       return version === inferred.version;
     }
 
+    // Without metadata there is nothing to match against, so any well-formed
+    // configured version is kept, including a prerelease.
+    if (inferred.type === "unknown") {
+      return parseVersion(version, { allowPrerelease: true }) !== undefined;
+    }
+
     const parsed = parseVersion(version);
     if (parsed === undefined) {
       return false;
@@ -92,8 +100,6 @@ export function filterVersionsByInferred(
           greaterThanOrEqual(parsed, inferred.min) &&
           lowerThanOrEqual(parsed, inferred.max)
         );
-      case "unknown":
-        return true;
     }
   });
 }
