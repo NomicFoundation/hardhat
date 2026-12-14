@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import path from "node:path";
+import { before, describe, it } from "node:test";
 import { styleText } from "node:util";
 
 import {
   HardhatError,
   HardhatPluginError,
 } from "@nomicfoundation/hardhat-errors";
+import { createTmpDir } from "@nomicfoundation/hardhat-test-utils";
+import { writeUtf8File } from "@nomicfoundation/hardhat-utils/fs";
 import {
   DispatcherError,
   InvalidProxyUrlError,
@@ -274,6 +277,74 @@ describe("error-handler", () => {
       });
     });
 
+    describe("with a Node.js TypeScript support error", () => {
+      function createError(): Error {
+        return Object.assign(
+          new SyntaxError(
+            "TypeScript enum is not supported in strip-only mode",
+          ),
+          { code: "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX" },
+        );
+      }
+
+      it("should print the error message", async () => {
+        const lines: Array<string | Error> = [];
+        const error = createError();
+
+        await printErrorMessages(error, false, (msg: string | Error) => {
+          lines.push(msg);
+        });
+
+        assert.equal(lines.length, 5);
+        assert.equal(
+          lines[0],
+          styleText(["red", "bold"], `Node.js TypeScript error:`),
+        );
+        assert.equal(lines[1], "");
+        assert.equal(lines[2], error);
+        assert.equal(lines[3], "");
+        assert.equal(
+          lines[4],
+          `Node.js couldn't run one of your TypeScript files. Node.js runs TypeScript by removing the types, so it doesn't support TypeScript syntax that generates JavaScript, like enums, or TypeScript files inside node_modules.\nPlease read ${HARDHAT_WEBSITE_URL}docs/explanations/typescript-support to learn how to write TypeScript that Node.js can run.`,
+        );
+      });
+
+      it("should always print the stack trace", async () => {
+        const error = createError();
+
+        for (const shouldShowStackTraces of [false, true]) {
+          const lines: Array<string | Error> = [];
+          await printErrorMessages(
+            error,
+            shouldShowStackTraces,
+            (msg: string | Error) => {
+              lines.push(msg);
+            },
+          );
+          assert.ok(
+            lines.includes(error),
+            `error stack should be printed (shouldShowStackTraces=${shouldShowStackTraces})`,
+          );
+        }
+      });
+
+      it("should detect it in the cause chain", async () => {
+        const lines: Array<string | Error> = [];
+        const error = new Error("Failed to run the script", {
+          cause: createError(),
+        });
+
+        await printErrorMessages(error, false, (msg: string | Error) => {
+          lines.push(msg);
+        });
+
+        assert.equal(
+          lines[0],
+          styleText(["red", "bold"], `Node.js TypeScript error:`),
+        );
+      });
+    });
+
     describe("with a UsingHardhat2PluginError", () => {
       // Regression check: the classifier routes UsingHardhat2PluginError to
       // the HH2_TO_HH3_MIGRATION branch, so the output should match it.
@@ -344,6 +415,85 @@ describe("error-handler", () => {
         });
 
         assert.equal(lines[2], error);
+      });
+    });
+
+    describe("with a .js import of a TypeScript file", () => {
+      const project = createTmpDir("error-handler-ts-extension", "describe");
+
+      before(async () => {
+        await writeUtf8File(path.join(project.path, "helper.ts"), "");
+      });
+
+      function createError(): Error {
+        return Object.assign(
+          new Error(
+            `Cannot find module '${path.join(project.path, "helper.js")}' imported from ${path.join(project.path, "main.ts")}`,
+          ),
+          { code: "ERR_MODULE_NOT_FOUND" },
+        );
+      }
+
+      async function assertPrintsTsExtensionError(error: Error): Promise<void> {
+        const expected = new HardhatError(
+          HardhatError.ERRORS.CORE.GENERAL.IMPORT_NEEDS_TS_EXTENSION,
+          {
+            importPath: path.join(project.path, "helper.js"),
+            importerPath: path.join(project.path, "main.ts"),
+            suggestedPath: path.join(project.path, "helper.ts"),
+          },
+        );
+
+        const lines: Array<string | Error> = [];
+        await printErrorMessages(error, false, (msg: string | Error) => {
+          lines.push(msg);
+        });
+
+        assert.equal(lines.length, 3);
+        assert.equal(
+          lines[0],
+          `${styleText(["red", "bold"], `Error ${expected.errorCode}:`)} ${expected.formattedMessage}`,
+        );
+        assert.equal(lines[1], "");
+        assert.equal(
+          lines[2],
+          `For more info go to ${HARDHAT_WEBSITE_URL}${expected.errorCode} or run ${HARDHAT_NAME} with --show-stack-traces`,
+        );
+      }
+
+      it("is categorized as HHE35, with the original error preserved for the stack trace", async () => {
+        await assertPrintsTsExtensionError(createError());
+      });
+
+      it("still prints the original (uncategorized) error for the stack trace", async () => {
+        const error = createError();
+
+        const lines: Array<string | Error> = [];
+        await printErrorMessages(error, true, (msg: string | Error) => {
+          lines.push(msg);
+        });
+
+        assert.equal(lines[2], error);
+      });
+
+      it("converts a task action import HardhatError wrapping the same cause to HHE35", async () => {
+        await assertPrintsTsExtensionError(
+          new HardhatError(
+            HardhatError.ERRORS.CORE.TASK_DEFINITIONS.INVALID_ACTION_IMPORT,
+            { task: "hello" },
+            createError(),
+          ),
+        );
+      });
+
+      it("takes precedence over a community plugin error wrapping the same cause", async () => {
+        await assertPrintsTsExtensionError(
+          new HardhatPluginError(
+            "community-plugin",
+            "Couldn't import the module",
+            createError(),
+          ),
+        );
       });
     });
 

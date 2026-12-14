@@ -6,5 +6,16 @@
     "packages/hardhat/templates",
     "packages/config"
   ],
-  "bumps": []
+  "bumps": [
+    {
+      "package": "@nomicfoundation/hardhat-mocha",
+      "peer": "hardhat",
+      "reason": "The plugin reads `config.typescript` to decide whether the parallel workers load tsx, and that field is new in the next version of Hardhat."
+    },
+    {
+      "package": "@nomicfoundation/hardhat-typechain",
+      "peer": "hardhat",
+      "reason": "The plugin reads `config.typescript` to decide whether the generated types import `.ts` files, and that field is new in the next version of Hardhat."
+    }
+  ]
 }

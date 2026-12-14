@@ -10,6 +10,7 @@ import {
 import { HARDHAT_NAME, HARDHAT_WEBSITE_URL } from "../../constants.js";
 
 import { detectInvalidProxyUrl } from "./invalid-proxy-url-error.js";
+import { detectMissingTsExtension } from "./missing-ts-extension-error.js";
 import { detectNativeBindingFailure } from "./native-binding-error.js";
 
 // The classifier may import many unrelated things top-level to do its job, so
@@ -29,6 +30,7 @@ enum ErrorCategory {
   COMMUNITY_PLUGIN = "COMMUNITY_PLUGIN",
   HH2_TO_HH3_MIGRATION = "HH2_TO_HH3_MIGRATION",
   CJS_TO_ESM_MIGRATION = "CJS_TO_ESM_MIGRATION",
+  TYPESCRIPT_SUPPORT = "TYPESCRIPT_SUPPORT",
   OTHER = "OTHER",
 }
 
@@ -54,6 +56,10 @@ type ErrorWithCategory =
       categorizedError: Error;
     }
   | {
+      category: ErrorCategory.TYPESCRIPT_SUPPORT;
+      categorizedError: Error;
+    }
+  | {
       category: ErrorCategory.OTHER;
       categorizedError: unknown;
     };
@@ -73,8 +79,9 @@ type ErrorWithCategory =
  * @param shouldShowStackTraces whether to show stack traces or not. If true,
  * the stack trace is always shown. If false, the stack trace is only shown for
  * errors of category {@link ErrorCategory.OTHER},
- * {@link ErrorCategory.HH2_TO_HH3_MIGRATION}, and
- * {@link ErrorCategory.CJS_TO_ESM_MIGRATION}.
+ * {@link ErrorCategory.HH2_TO_HH3_MIGRATION},
+ * {@link ErrorCategory.CJS_TO_ESM_MIGRATION}, and
+ * {@link ErrorCategory.TYPESCRIPT_SUPPORT}.
  * @param print the function used to print the error message, defaults to
  * `console.error`. Useful for testing to capture error messages.
  */
@@ -116,6 +123,13 @@ export async function printErrorMessages(
       );
       postErrorStackTraceMessage = `It looks like you are migrating from CommonJS to ESM. The following error often shows up during this kind of migration.\nPlease read https://hardhat.org/migrate-to-esm to learn how to migrate your project to ESM.`;
       break;
+    case ErrorCategory.TYPESCRIPT_SUPPORT:
+      formattedErrorMessage = styleText(
+        ["red", "bold"],
+        `Node.js TypeScript error:`,
+      );
+      postErrorStackTraceMessage = `Node.js couldn't run one of your TypeScript files. Node.js runs TypeScript by removing the types, so it doesn't support TypeScript syntax that generates JavaScript, like enums, or TypeScript files inside node_modules.\nPlease read ${HARDHAT_WEBSITE_URL}docs/explanations/typescript-support to learn how to write TypeScript that Node.js can run.`;
+      break;
     case ErrorCategory.OTHER:
       formattedErrorMessage = styleText(
         ["red", "bold"],
@@ -129,7 +143,8 @@ export async function printErrorMessages(
     shouldShowStackTraces ||
     category === ErrorCategory.OTHER ||
     category === ErrorCategory.HH2_TO_HH3_MIGRATION ||
-    category === ErrorCategory.CJS_TO_ESM_MIGRATION;
+    category === ErrorCategory.CJS_TO_ESM_MIGRATION ||
+    category === ErrorCategory.TYPESCRIPT_SUPPORT;
 
   print(formattedErrorMessage);
 
@@ -157,6 +172,24 @@ async function getErrorWithCategory(error: Error): Promise<ErrorWithCategory> {
         HardhatError.ERRORS.CORE.GENERAL.INVALID_PROXY_URL,
         {
           envVarName: invalidProxyUrl.envVarName,
+        },
+        error,
+      ),
+    };
+  }
+
+  // Also checked before the guards below, as a wrapper would hide it, e.g. the
+  // error thrown when a task action can't be imported.
+  const missingTsExtension = await detectMissingTsExtension(error);
+  if (missingTsExtension !== undefined) {
+    return {
+      category: ErrorCategory.HARDHAT,
+      categorizedError: new HardhatError(
+        HardhatError.ERRORS.CORE.GENERAL.IMPORT_NEEDS_TS_EXTENSION,
+        {
+          importPath: missingTsExtension.importPath,
+          importerPath: missingTsExtension.importerPath,
+          suggestedPath: missingTsExtension.suggestedPath,
         },
         error,
       ),
@@ -204,7 +237,7 @@ async function getErrorWithCategory(error: Error): Promise<ErrorWithCategory> {
       await import("../telemetry/error-classification/classifier.js");
   }
 
-  // Pass `ignoreDevelopmentTimeFilter=true` so the migration footer also shows
+  // Pass `ignoreDevelopmentTimeFilter=true` so the footers also show
   // when hardhat is run from inside its own monorepo — the dev-time filter is
   // a telemetry concern (don't report to Sentry), unrelated to display routing.
   const classifierCategory = classifierModule.classifyError(error, true);
@@ -223,6 +256,15 @@ async function getErrorWithCategory(error: Error): Promise<ErrorWithCategory> {
   ) {
     return {
       category: ErrorCategory.CJS_TO_ESM_MIGRATION,
+      categorizedError: error,
+    };
+  }
+  if (
+    classifierCategory ===
+    classifierModule.ErrorCategory.TYPESCRIPT_SUPPORT_ERROR
+  ) {
+    return {
+      category: ErrorCategory.TYPESCRIPT_SUPPORT,
       categorizedError: error,
     };
   }

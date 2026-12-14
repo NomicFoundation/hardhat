@@ -28,7 +28,7 @@ import {
   assertNoNonInteractiveClashes,
   copyProjectFiles,
   copyProjectFilesNonInteractive,
-  validatePackageJson,
+  preparePackageJson,
   getTemplate,
   getWorkspace,
   initHardhat,
@@ -40,6 +40,7 @@ import {
   shouldUpdateDependency,
 } from "../../../../src/internal/cli/init/init.js";
 import { getTemplates } from "../../../../src/internal/cli/init/template.js";
+import { getConfiguredTypeScriptMode } from "../../../../src/internal/core/typescript-mode.js";
 
 // TODO: The push and merge_group checks should be limited to events associated
 // with a release PR merge.
@@ -144,9 +145,20 @@ describe("getTemplate", () => {
   });
 });
 
-describe("validatePackageJson", () => {
-  const tmp = createTmpDir("validatePackageJson", "test");
+describe("preparePackageJson", () => {
+  const tmp = createTmpDir("preparePackageJson", "test");
   const packageJsonPath = () => path.join(tmp.path, "package.json");
+
+  function createTemplate(
+    packageJson: PackageJson & { hardhat?: unknown },
+  ): Template {
+    return {
+      name: "test-template",
+      packageJson,
+      path: path.join(tmp.path, "template"),
+      files: [],
+    };
+  }
 
   it("should create the package.json file if it does not exist", async () => {
     assert.ok(
@@ -154,13 +166,13 @@ describe("validatePackageJson", () => {
       "package.json should not exist before ensuring it exists",
     );
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
         type: "module",
-      },
+      }),
       false,
     );
 
@@ -169,19 +181,19 @@ describe("validatePackageJson", () => {
 
   it("should not create the package.json file if it already exists", async () => {
     const before = {
-      name: "a unique name that ensureProjectPackageJson definitely does not set",
+      name: "a unique name that preparePackageJson definitely does not set",
       type: "module",
     };
 
     await writeJsonFile(packageJsonPath(), before);
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
         type: "module",
-      },
+      }),
       false,
     );
 
@@ -195,13 +207,13 @@ describe("validatePackageJson", () => {
 
     await assertRejectsWithHardhatError(
       async () =>
-        await validatePackageJson(
+        await preparePackageJson(
           tmp.path,
-          {
+          createTemplate({
             name: "package-name",
             version: "0.0.1",
             type: "module",
-          },
+          }),
           false,
         ),
       HardhatError.ERRORS.CORE.GENERAL.ONLY_ESM_SUPPORTED,
@@ -212,13 +224,13 @@ describe("validatePackageJson", () => {
   it("should migrate package.json to esm if the user opts-in to it", async () => {
     await writeJsonFile(packageJsonPath(), {});
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
         type: "module",
-      },
+      }),
       true,
     );
 
@@ -230,12 +242,12 @@ describe("validatePackageJson", () => {
   it("should not migrate package.json to esm when shouldUseEsm is false and type is not set", async () => {
     await writeJsonFile(packageJsonPath(), {});
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
-      },
+      }),
       false,
     );
 
@@ -246,18 +258,18 @@ describe("validatePackageJson", () => {
 
   it("should not migrate package.json to esm when shouldUseEsm is false and type is commonjs", async () => {
     const before = {
-      name: "a unique name that ensureProjectPackageJson definitely does not set",
+      name: "a unique name that preparePackageJson definitely does not set",
       type: "commonjs",
     };
 
     await writeJsonFile(packageJsonPath(), before);
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
-      },
+      }),
       false,
     );
 
@@ -272,18 +284,109 @@ describe("validatePackageJson", () => {
       "package.json should not exist before ensuring it exists",
     );
 
-    await validatePackageJson(
+    await preparePackageJson(
       tmp.path,
-      {
+      createTemplate({
         name: "package-name",
         version: "0.0.1",
-      },
+      }),
       false,
     );
 
     const after: PackageJson = await readJsonFile(packageJsonPath());
 
     assert.equal(after.type, undefined);
+  });
+
+  describe("the TypeScript mode", () => {
+    const nodeModeTemplate = () =>
+      createTemplate({
+        name: "package-name",
+        version: "0.0.1",
+        type: "module",
+        hardhat: { typescript: "node" },
+      });
+
+    it("should set the template's TypeScript mode in a new package.json", async () => {
+      await preparePackageJson(tmp.path, nodeModeTemplate(), false);
+
+      assert.deepEqual(await readJsonFile(packageJsonPath()), {
+        name: path.basename(tmp.path),
+        version: "1.0.0",
+        type: "module",
+        hardhat: { typescript: "node" },
+      });
+    });
+
+    it("should set the template's TypeScript mode in an existing package.json that doesn't set one", async () => {
+      await writeJsonFile(packageJsonPath(), {
+        name: "existing-package",
+        type: "module",
+        scripts: { test: "hardhat test" },
+      });
+
+      await preparePackageJson(tmp.path, nodeModeTemplate(), false);
+
+      assert.deepEqual(await readJsonFile(packageJsonPath()), {
+        name: "existing-package",
+        type: "module",
+        scripts: { test: "hardhat test" },
+        hardhat: { typescript: "node" },
+      });
+    });
+
+    it("should keep the TypeScript mode of an existing package.json", async () => {
+      const before = {
+        name: "existing-package",
+        type: "module",
+        hardhat: { typescript: "tsx" },
+      };
+
+      await writeJsonFile(packageJsonPath(), before);
+
+      await preparePackageJson(tmp.path, nodeModeTemplate(), false);
+
+      assert.deepEqual(await readJsonFile(packageJsonPath()), before);
+    });
+
+    it(`should throw before changing an existing package.json whose "hardhat" field is invalid`, async () => {
+      const before = {
+        name: "existing-package",
+        hardhat: { typescript: "deno" },
+      };
+
+      await writeJsonFile(packageJsonPath(), before);
+
+      await assertRejectsWithHardhatError(
+        async () =>
+          await preparePackageJson(tmp.path, nodeModeTemplate(), true),
+        HardhatError.ERRORS.CORE.GENERAL.INVALID_PACKAGE_JSON_HARDHAT_SETTINGS,
+        {
+          packageJsonPath: packageJsonPath(),
+          reason: `the "typescript" setting must be "node" or "tsx", but it's "deno"`,
+        },
+      );
+
+      assert.deepEqual(await readJsonFile(packageJsonPath()), before);
+    });
+
+    it("should not set a TypeScript mode if the template doesn't set one", async () => {
+      await preparePackageJson(
+        tmp.path,
+        createTemplate({
+          name: "package-name",
+          version: "0.0.1",
+          type: "module",
+        }),
+        false,
+      );
+
+      assert.deepEqual(await readJsonFile(packageJsonPath()), {
+        name: path.basename(tmp.path),
+        version: "1.0.0",
+        type: "module",
+      });
+    });
   });
 });
 
@@ -1135,6 +1238,10 @@ describe("initHardhat3NonInteractive", async () => {
             path.join(process.cwd(), "package.json"),
           );
           assert.equal(pkg.type, "module");
+          assert.equal(
+            getConfiguredTypeScriptMode(pkg, "package.json"),
+            "node",
+          );
           const workspaceFiles = template.files.map(
             relativeTemplateToWorkspacePath,
           );
@@ -1236,6 +1343,7 @@ describe("initHardhat3NonInteractive", async () => {
         );
         assert.equal(pkg.name, "user-chosen-name");
         assert.equal(pkg.type, "module");
+        assert.equal(getConfiguredTypeScriptMode(pkg, "package.json"), "node");
       },
     );
 

@@ -656,6 +656,26 @@ Run the command in an interactive terminal to answer the prompt. If it's the key
 
 The value is not shown, as configuration variables are meant to hold secrets.`,
       },
+      INVALID_PACKAGE_JSON_HARDHAT_SETTINGS: {
+        number: 34,
+        messageTemplate: `Invalid "hardhat" field in {packageJsonPath}: {reason}`,
+        websiteTitle: `Invalid "hardhat" field in package.json`,
+        websiteDescription: `The \`"hardhat"\` field in your \`package.json\` is invalid. It must be an object containing only settings that Hardhat supports, each with a valid value.
+
+Please fix it as described in the error message and try again.`,
+      },
+      IMPORT_NEEDS_TS_EXTENSION: {
+        number: 35,
+        messageTemplate: `Cannot import {importPath} from {importerPath}, but {suggestedPath} exists.
+
+Please import the .ts file instead.`,
+        websiteTitle: "TypeScript file imported without its .ts extension",
+        websiteDescription: `A file imports a TypeScript file without its \`.ts\` extension, and Node.js can't find it. For example, it imports \`./helpers.js\`, \`./helpers\`, or a \`./utils\` directory, instead of \`./helpers.ts\` or \`./utils/index.ts\`.
+
+Node.js requires TypeScript files to be imported with their \`.ts\` extension. Please change the import to use the \`.ts\` file and try again.
+
+If the import uses an entry from the \`imports\` field of \`package.json\`, change the extension in that entry instead.`,
+      },
     },
     INTERNAL: {
       ASSERTION_ERROR: {
