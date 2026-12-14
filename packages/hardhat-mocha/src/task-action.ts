@@ -121,11 +121,16 @@ const testWithHardhat: NewTaskActionFunction<TestActionArguments> = async (
   if (hre.config.test.mocha.parallel === true) {
     // The workers only load tsx in the "tsx" TypeScript mode. In the "node"
     // mode, Node.js strips the types, so the workers get the NODE_OPTIONS
-    // unchanged. The mode is undefined with older Hardhat versions, which
-    // always use tsx.
+    // unchanged.
     if (hre.config.typescript !== "node") {
       const tsx = new URL(import.meta.resolve("tsx/esm"));
-      process.env.NODE_OPTIONS = `--import "${tsx.href}"`;
+      const tsxImport = `--import "${tsx.href}"`;
+
+      process.env.NODE_OPTIONS =
+        process.env.NODE_OPTIONS === undefined ||
+        process.env.NODE_OPTIONS === ""
+          ? tsxImport
+          : `${process.env.NODE_OPTIONS} ${tsxImport}`;
     }
 
     const unhandledRejectionHook = new URL(

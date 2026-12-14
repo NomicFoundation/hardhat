@@ -36,6 +36,12 @@ const PLUGIN_URL = import.meta.resolve("@nomicfoundation/hardhat-mocha");
  */
 const NO_TSX_NODE_OPTIONS = `--import "${NO_TSX_HOOK_URL}"`;
 
+/**
+ * `NODE_OPTIONS` set by the user, which the parallel workers must keep. Any
+ * harmless option works.
+ */
+const USER_NODE_OPTIONS = "--max-old-space-size=4096";
+
 /** The script that each project uses to run Hardhat. */
 const RUNNER_FILE_NAME = "run-hardhat.js";
 
@@ -47,7 +53,11 @@ interface ChildProcessResult {
 async function runMochaTests(
   cwd: string,
   testFiles: string[],
-  { parallel, preventTsx }: { parallel: boolean; preventTsx: boolean },
+  {
+    parallel,
+    preventTsx,
+    nodeOptions,
+  }: { parallel: boolean; preventTsx: boolean; nodeOptions?: string },
 ): Promise<ChildProcessResult> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -57,6 +67,10 @@ async function runMochaTests(
 
   if (preventTsx) {
     env.NODE_OPTIONS = NO_TSX_NODE_OPTIONS;
+  }
+
+  if (nodeOptions !== undefined) {
+    env.NODE_OPTIONS = nodeOptions;
   }
 
   const child = spawn(
@@ -158,6 +172,21 @@ describe("a .ts import", () => {
   );
 
   await writeUtf8File(
+    path.join(projectPath, "test", "node-options.ts"),
+    `import assert from "node:assert/strict";
+
+describe("the NODE_OPTIONS", () => {
+  it("should keep the user's options", () => {
+    assert.ok(
+      process.env.NODE_OPTIONS?.includes(${JSON.stringify(USER_NODE_OPTIONS)}),
+      process.env.NODE_OPTIONS,
+    );
+  });
+});
+`,
+  );
+
+  await writeUtf8File(
     path.join(projectPath, "test", "js-extension.ts"),
     `import assert from "node:assert/strict";
 
@@ -223,6 +252,17 @@ describe("TypeScript mode", () => {
 
       assert.equal(exitCode, 0, output);
       assert.match(output, /1 passing/);
+    });
+
+    it("should keep the user's NODE_OPTIONS in the parallel workers", async () => {
+      const { exitCode, output } = await runMochaTests(
+        project.path,
+        ["test/node-options.ts", "test/js-extension.ts"],
+        { parallel: true, preventTsx: false, nodeOptions: USER_NODE_OPTIONS },
+      );
+
+      assert.equal(exitCode, 0, output);
+      assert.match(output, /2 passing/);
     });
   });
 });
