@@ -22,11 +22,11 @@ const PRETTIER_TRANSFORMER_NAME = "prettierOutputTransformer";
  * of its own project here, so concurrent runs for projects with different
  * modes don't mix them up.
  *
- * The mode is undefined with Hardhat versions before the TypeScript modes,
- * which always use tsx, and when TypeChain is run by something else.
+ * The store is undefined when TypeChain is run by something else, which keeps
+ * TypeChain's `.js` imports.
  */
 const typescriptModeStorage = new AsyncLocalStorage<
-  HardhatConfig["typescript"] | undefined
+  HardhatConfig["typescript"]
 >();
 
 export async function generateTypes(
@@ -34,7 +34,7 @@ export async function generateTypes(
   config: TypechainConfig,
   noTypechain: boolean,
   artifactsPaths: string[],
-  typescriptMode: HardhatConfig["typescript"] | undefined,
+  typescriptMode: HardhatConfig["typescript"],
 ): Promise<void> {
   if (config.dontOverrideCompile === true || noTypechain === true) {
     // The typechain config is set to skip type generation during compilation
