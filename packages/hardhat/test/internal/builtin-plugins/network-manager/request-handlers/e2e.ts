@@ -1,4 +1,13 @@
 import type { HttpNetworkHDAccountsUserConfig } from "../../../../../src/types/config.js";
+import type { HookContext } from "../../../../../src/types/hooks.js";
+import type {
+  ChainType,
+  NetworkConnection,
+} from "../../../../../src/types/network.js";
+import type {
+  JsonRpcRequest,
+  JsonRpcResponse,
+} from "../../../../../src/types/providers.js";
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -293,6 +302,215 @@ describe("request-handlers - e2e", () => {
           HardhatError.ERRORS.CORE.GENERAL.INVALID_CONFIG_VARIABLE_PRIVATE_KEY,
           { configVariable: `the configuration variable "SHORT_PRIVATE_KEY"` },
         );
+      });
+
+      it("should only resolve the private keys when a request needs the accounts", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          },
+          { eth_blockNumber: "0x1" },
+        );
+
+        const fetchedVariables: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            fetchedVariables.push(variable.name);
+            return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({ method: "eth_blockNumber" });
+
+        assert.deepEqual(fetchedVariables, []);
+
+        const accounts = await connection.provider.request({
+          method: "eth_accounts",
+        });
+
+        assert.deepEqual(fetchedVariables, ["LAZY_PRIVATE_KEY"]);
+        assert.deepEqual(accounts, [
+          "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        ]);
+      });
+
+      it("should only resolve the mnemonic and passphrase when a request needs the accounts", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: {
+                  mnemonic: configVariable("LAZY_MNEMONIC"),
+                  passphrase: configVariable("LAZY_PASSPHRASE"),
+                },
+              },
+            },
+          },
+          { eth_blockNumber: "0x1" },
+        );
+
+        const fetchedVariables: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            fetchedVariables.push(variable.name);
+            return variable.name === "LAZY_MNEMONIC"
+              ? "couch hunt wisdom giant regret supreme issue sing enroll ankle type husband"
+              : "this is a secret";
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({ method: "eth_blockNumber" });
+
+        assert.deepEqual(fetchedVariables, []);
+
+        const accounts = await connection.provider.request({
+          method: "eth_accounts",
+        });
+
+        assert.deepEqual(fetchedVariables, [
+          "LAZY_MNEMONIC",
+          "LAZY_PASSPHRASE",
+        ]);
+        assert.ok(Array.isArray(accounts), "accounts should be an array");
+        assert.equal(accounts[0], "0x6955b833d195e49c07fc56fbf0ec387325facb87");
+      });
+
+      for (const method of ["eth_call", "eth_estimateGas"]) {
+        it(`should only resolve the private keys for ${method} if it has no from, to use the first account as its sender`, async () => {
+          const hre = await createMockedNetworkHre({
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          });
+
+          const fetchedVariables: string[] = [];
+          hre.hooks.registerHandlers("configurationVariables", {
+            fetchValue: async (_context, variable, _next) => {
+              fetchedVariables.push(variable.name);
+              return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+            },
+          });
+
+          const connection = await hre.network.create({
+            network: "localhost",
+          });
+
+          const account = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266";
+          const to = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
+
+          await connection.provider.request({
+            method,
+            params: [{ from: account, to }],
+          });
+
+          assert.deepEqual(fetchedVariables, []);
+
+          // The mocked node returns the params it receives
+          const params = await connection.provider.request({
+            method,
+            params: [{ to }],
+          });
+
+          assert.deepEqual(fetchedVariables, ["LAZY_PRIVATE_KEY"]);
+          assert.deepEqual(params, [{ to, from: account }]);
+        });
+      }
+
+      it("should resolve the private keys before fetching the fees, gas and nonce of a transaction", async () => {
+        const hre = await createMockedNetworkHre(
+          {
+            networks: {
+              localhost: {
+                type: "http",
+                url: "http://localhost:8545",
+                accounts: [configVariable("LAZY_PRIVATE_KEY")],
+              },
+            },
+          },
+          {
+            eth_chainId: "0x1",
+            eth_getBlockByNumber: {
+              baseFeePerGas: "0x1",
+              gasLimit: numberToHexString(30_000_000),
+            },
+            eth_estimateGas: numberToHexString(21_000),
+            eth_feeHistory: {
+              baseFeePerGas: ["0x1", "0x1"],
+              reward: [["0x1"]],
+            },
+            eth_getTransactionCount: "0x0",
+          },
+        );
+
+        const events: string[] = [];
+        hre.hooks.registerHandlers("configurationVariables", {
+          fetchValue: async (_context, variable, _next) => {
+            events.push(`fetchValue ${variable.name}`);
+            return "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+          },
+        });
+
+        // Registered last, so it runs first, and also sees the requests that
+        // the handlers send to the node
+        hre.hooks.registerHandlers("network", {
+          onRequest: async <ChainTypeT extends ChainType | string>(
+            context: HookContext,
+            networkConnection: NetworkConnection<ChainTypeT>,
+            jsonRpcRequest: JsonRpcRequest,
+            next: (
+              nextContext: HookContext,
+              nextNetworkConnection: NetworkConnection<ChainTypeT>,
+              nextJsonRpcRequest: JsonRpcRequest,
+            ) => Promise<JsonRpcResponse>,
+          ) => {
+            events.push(jsonRpcRequest.method);
+            return await next(context, networkConnection, jsonRpcRequest);
+          },
+        });
+
+        const connection = await hre.network.create({
+          network: "localhost",
+        });
+
+        await connection.provider.request({
+          method: "eth_sendTransaction",
+          params: [
+            {
+              from: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+              to: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+            },
+          ],
+        });
+
+        assert.deepEqual(events, [
+          "eth_sendTransaction",
+          "fetchValue LAZY_PRIVATE_KEY",
+          "eth_getBlockByNumber",
+          "eth_feeHistory",
+          "eth_estimateGas",
+          "eth_getTransactionCount",
+          "eth_chainId",
+        ]);
       });
     });
   });

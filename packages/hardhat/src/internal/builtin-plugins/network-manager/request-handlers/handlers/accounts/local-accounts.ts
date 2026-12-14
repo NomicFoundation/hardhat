@@ -38,6 +38,12 @@ import { getRequestParams } from "../../../json-rpc.js";
 import { ChainId } from "../chain-id/chain-id.js";
 
 const EXTRA_ENTROPY = false;
+
+interface LocalAccounts {
+  addresses: string[];
+  addressToPrivateKey: Map<string, Uint8Array>;
+}
+
 export class LocalAccountsHandler extends ChainId implements RequestHandler {
   readonly #methods: ReadonlySet<string> = new Set([
     "eth_accounts",
@@ -48,18 +54,24 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     "eth_sendTransaction",
   ]);
 
-  readonly #localAccountsHexPrivateKeys: string[];
+  readonly #getPrivateKeys: () => Promise<string[]>;
 
-  #addressToPrivateKey: Map<string, Uint8Array> | undefined;
-  #addresses: string[] | undefined;
+  #localAccounts: Promise<LocalAccounts> | undefined;
 
+  /**
+   * @param provider The provider to forward the requests to.
+   * @param getPrivateKeys Returns the hex-encoded private keys of the local
+   * accounts. It's only called when a request needs them, as resolving them
+   * can prompt the user (e.g. for the keystore password). If it fails, it's
+   * called again by the next request that needs them.
+   */
   constructor(
     provider: EthereumProvider,
-    localAccountsHexPrivateKeys: string[],
+    getPrivateKeys: () => Promise<string[]>,
   ) {
     super(provider);
 
-    this.#localAccountsHexPrivateKeys = localAccountsHexPrivateKeys;
+    this.#getPrivateKeys = getPrivateKeys;
   }
 
   public isSupportedMethod(jsonRpcRequest: JsonRpcRequest): boolean {
@@ -83,26 +95,35 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     return jsonRpcRequest;
   }
 
-  async #getAddressesAndPrivateKeysMap(): Promise<{
-    addresses: string[];
-    addressToPrivateKey: Map<string, Uint8Array>;
-  }> {
-    if (
-      this.#addresses === undefined ||
-      this.#addressToPrivateKey === undefined
-    ) {
-      const { addresses, addressToPrivateKey } =
-        await this.#initializeAddressesFromPrivateKeys(
-          this.#localAccountsHexPrivateKeys,
-        );
-      this.#addresses = addresses;
-      this.#addressToPrivateKey = addressToPrivateKey;
+  /**
+   * Resolves the private keys of the local accounts, if they haven't been
+   * resolved yet.
+   */
+  public async resolvePrivateKeys(): Promise<void> {
+    await this.#getAddressesAndPrivateKeysMap();
+  }
+
+  async #getAddressesAndPrivateKeysMap(): Promise<LocalAccounts> {
+    // Concurrent requests share this promise, so the private keys are resolved
+    // only once
+    if (this.#localAccounts === undefined) {
+      this.#localAccounts = this.#initializeAddressesFromPrivateKeys();
     }
 
-    return {
-      addresses: this.#addresses,
-      addressToPrivateKey: this.#addressToPrivateKey,
-    };
+    const localAccounts = this.#localAccounts;
+
+    try {
+      return await localAccounts;
+    } catch (error) {
+      ensureError(error);
+
+      // We clear it, so that the next request resolves the private keys again
+      if (this.#localAccounts === localAccounts) {
+        this.#localAccounts = undefined;
+      }
+
+      throw error;
+    }
   }
 
   async #resolveRequest(
@@ -189,8 +210,10 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
       }
 
       // if we don't manage the address, the method is forwarded
-      const privateKey = await this.#getPrivateKeyForAddressOrNull(address);
-      if (privateKey !== null) {
+      const { addressToPrivateKey } =
+        await this.#getAddressesAndPrivateKeysMap();
+      const privateKey = addressToPrivateKey.get(bytesToHexString(address));
+      if (privateKey !== undefined) {
         if (microEthSigner === undefined) {
           microEthSigner = await import("micro-eth-signer");
         }
@@ -309,9 +332,9 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     }
   }
 
-  async #initializeAddressesFromPrivateKeys(
-    localAccountsHexPrivateKeys: string[],
-  ) {
+  async #initializeAddressesFromPrivateKeys(): Promise<LocalAccounts> {
+    const localAccountsHexPrivateKeys = await this.#getPrivateKeys();
+
     if (microEthSigner === undefined) {
       microEthSigner = await import("micro-eth-signer");
     }
@@ -346,16 +369,6 @@ export class LocalAccountsHandler extends ChainId implements RequestHandler {
     }
 
     return pk;
-  }
-
-  async #getPrivateKeyForAddressOrNull(
-    address: Uint8Array,
-  ): Promise<Uint8Array | null> {
-    try {
-      return await this.#getPrivateKeyForAddress(address);
-    } catch {
-      return null;
-    }
   }
 
   async #getNonce(address: Uint8Array): Promise<bigint> {
