@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
-import { exists, isDirectory } from "@nomicfoundation/hardhat-utils/fs";
+import { exists } from "@nomicfoundation/hardhat-utils/fs";
 
 // TODO: we should consider moving this to hardhat-utils
 /**
@@ -25,9 +25,9 @@ export async function loadModule(
   modulePath: string,
 ): Promise<Record<string, unknown>> {
   const moduleAbsolutePath = path.resolve(process.cwd(), modulePath);
+  const moduleUrl = pathToFileURL(moduleAbsolutePath).href;
 
   try {
-    const moduleUrl = pathToFileURL(moduleAbsolutePath).href;
     const importedModule: Record<string, unknown> = await import(moduleUrl);
 
     return importedModule;
@@ -40,9 +40,9 @@ export async function loadModule(
         // Loading a directory is valid, but if it doesn't have an index file,
         // you get this error
         error.code === "ERR_UNSUPPORTED_DIR_IMPORT") &&
-      // If the module is a file, the error comes from a file that it imports,
-      // so it's reported as an import failure below
-      !(await isFile(moduleAbsolutePath))
+      // The error can come from a file that the module imports, which is
+      // reported as an import failure below
+      (await isErrorAboutModule(error, moduleUrl, moduleAbsolutePath))
     ) {
       throw new HardhatError(
         HardhatError.ERRORS.HARDHAT_VERIFY.VALIDATION.MODULE_NOT_FOUND,
@@ -65,6 +65,22 @@ export async function loadModule(
   }
 }
 
-async function isFile(absolutePath: string): Promise<boolean> {
-  return (await exists(absolutePath)) && !(await isDirectory(absolutePath));
+/**
+ * Returns whether a module resolution error is about the module itself,
+ * rather than about a file that it imports.
+ *
+ * Node.js and tsx set the error's `url` to the module they couldn't load. If
+ * it's missing, the error is considered to be about the module only if the
+ * module doesn't exist.
+ */
+async function isErrorAboutModule(
+  error: Error,
+  moduleUrl: string,
+  moduleAbsolutePath: string,
+): Promise<boolean> {
+  if ("url" in error && typeof error.url === "string") {
+    return error.url === moduleUrl;
+  }
+
+  return !(await exists(moduleAbsolutePath));
 }
