@@ -284,6 +284,29 @@ describe(".to.emit (contract events)", { timeout: 60000 }, () => {
             .withArgs(str1.str);
         });
 
+        it("should match a string argument that looks like hex", async () => {
+          await expect(contract.emitIndexedString("0xdead"))
+            .to.emit(contract, "WithIndexedStringArg")
+            .withArgs("0xdead");
+        });
+
+        it("should match a string argument that looks like hex of odd length", async () => {
+          await expect(contract.emitIndexedString("0x1"))
+            .to.emit(contract, "WithIndexedStringArg")
+            .withArgs("0x1");
+        });
+
+        it("should fail when a string argument that looks like hex doesn't match the event argument", async () => {
+          await expect(
+            expect(contract.emitIndexedString("0xdead"))
+              .to.emit(contract, "WithIndexedStringArg")
+              .withArgs("0xbeef"),
+          ).to.be.eventually.rejectedWith(
+            AssertionError,
+            `The expected value provided to the assertion was hashed to produce ${id("0xbeef")}. The actual hash and the expected hash ${id("0xdead")} did not match`,
+          );
+        });
+
         it("should fail when the input argument doesn't match the event argument", async () => {
           await expect(
             expect(contract.emitIndexedString(str1.str))
@@ -307,7 +330,8 @@ describe(".to.emit (contract events)", { timeout: 60000 }, () => {
         });
 
         it("should fail when trying to match the event argument with an incorrect hash value", async () => {
-          const incorrect = formatHash(str2.hash, ethers.keccak256);
+          // a string is hashed as its UTF-8 text, even when it looks like hex
+          const incorrect = formatHash(str2.hash);
           await expect(
             expect(contract.emitIndexedString(str1.str))
               .to.emit(contract, "WithIndexedStringArg")

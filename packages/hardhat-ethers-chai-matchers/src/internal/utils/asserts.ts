@@ -1,4 +1,5 @@
 import type { AssertWithSsfi, Ssfi } from "./ssfi.js";
+import type { ParamType } from "ethers/abi";
 import type { TransactionResponse } from "ethers/providers";
 
 import { ensureError } from "@nomicfoundation/hardhat-utils/error";
@@ -39,6 +40,7 @@ export function assertArgsArraysEqual(
   assertionType: "event" | "error",
   assert: AssertWithSsfi,
   ssfi: Ssfi,
+  paramTypes?: readonly ParamType[],
 ): void {
   try {
     innerAssertArgsArraysEqual(
@@ -48,6 +50,7 @@ export function assertArgsArraysEqual(
       assertionType,
       assert,
       ssfi,
+      paramTypes,
     );
   } catch (err) {
     ensureError(err);
@@ -63,6 +66,7 @@ function innerAssertArgsArraysEqual(
   assertionType: "event" | "error",
   assert: AssertWithSsfi,
   ssfi: Ssfi,
+  paramTypes?: readonly ParamType[],
 ) {
   assert(
     actualArgs.length === expectedArgs.length,
@@ -77,6 +81,7 @@ function innerAssertArgsArraysEqual(
         assertionType,
         assert,
         ssfi,
+        paramTypes?.[index],
       );
     } catch (err) {
       ensureError(err);
@@ -95,6 +100,7 @@ function innerAssertArgEqual(
   assertionType: "event" | "error",
   assert: AssertWithSsfi,
   ssfi: Ssfi,
+  paramType?: ParamType,
 ) {
   if (typeof expectedArg === "function") {
     try {
@@ -156,9 +162,12 @@ function innerAssertArgEqual(
         "The actual value was an indexed and hashed value of the event argument. The expected value provided to the assertion should be the actual event argument (the pre-image of the hash). You provided the hash itself. Please supply the actual event argument (the pre-image of the hash) instead.",
       );
 
-      const expectedArgBytes = isHexString(expectedArg)
-        ? getBytes(expectedArg)
-        : toUtf8Bytes(expectedArg);
+      // An indexed `string` is logged as the hash of its UTF-8 text, also when
+      // the text looks like hex, e.g. "0xdead"
+      const expectedArgBytes =
+        paramType?.type !== "string" && isHexString(expectedArg)
+          ? getBytes(expectedArg)
+          : toUtf8Bytes(expectedArg);
 
       const expectedHash = keccak256(expectedArgBytes);
 

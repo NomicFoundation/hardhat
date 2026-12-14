@@ -208,6 +208,7 @@ const tryAssertArgsArraysEqual = (
       "event",
       assert,
       ssfi,
+      parsedLog.fragment.inputs,
     );
   }
 
@@ -229,6 +230,7 @@ const tryAssertArgsArraysEqual = (
           "event",
           assert,
           ssfi,
+          parsedLog.fragment.inputs,
         );
 
         return;
