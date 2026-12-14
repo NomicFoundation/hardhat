@@ -1,7 +1,3 @@
-// NOTE: This module is imported by the CLI's entry point before anything
-// else, so it must only import built-in modules and modules with no
-// transitive dependencies.
-
 import type { Trace } from "../types.js";
 
 import { PRODUCTION_SAMPLE_RATE } from "../constants.js";

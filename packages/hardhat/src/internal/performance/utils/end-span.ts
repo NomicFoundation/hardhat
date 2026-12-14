@@ -1,7 +1,3 @@
-// NOTE: This module is imported by the CLI's entry point before anything
-// else, so it must only import built-in modules and modules with no
-// transitive dependencies.
-
 import type { Span } from "../types.js";
 
 import { performance } from "node:perf_hooks";

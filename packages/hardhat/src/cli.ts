@@ -23,8 +23,7 @@ process.setSourceMapsEnabled(true);
 exitIfNodeVersionNotSupported();
 
 // We set up performance tracing before loading main, so that loading it can be
-// measured. This, and the modules imported above, are loaded without
-// sourcemaps, but they have no dependencies.
+// measured.
 initPerformanceTracing(getAgentSpanAttributes);
 
 function isTsxRequired(): boolean {

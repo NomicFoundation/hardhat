@@ -1,7 +1,3 @@
-// NOTE: This module is imported by the CLI's entry point before anything
-// else, so it must only import built-in modules and modules with no
-// transitive dependencies.
-
 import type { RuntimeInfo } from "@nomicfoundation/hardhat-utils/runtime";
 
 import { isCi } from "@nomicfoundation/hardhat-utils/ci";
@@ -81,9 +77,8 @@ function isNodeWithCheapAsyncLocalStorage(
   return major >= MIN_TRACING_NODE_MAJOR;
 }
 
-// A copy of `isTelemetryAllowedInEnvironment`, whose module imports the
-// analytics module and the file system helpers, and so can't be on the boot
-// path.
+// A copy of `isTelemetryAllowedInEnvironment` in `telemetry-permissions.ts`,
+// whose module can't be loaded at startup. Keep the two in sync.
 function isTelemetryAllowedInEnvironment(): boolean {
   return (
     (!isCi() &&
