@@ -26,5 +26,10 @@ export function argumentTypeToString(argument: ArgumentType): string {
     }>`;
   }
 
-  return JSON.stringify(argument, null, 2);
+  return JSON.stringify(
+    argument,
+    (_key, value: unknown) =>
+      typeof value === "bigint" ? `<BigInt ${value.toString(10)}>` : value,
+    2,
+  );
 }
