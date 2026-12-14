@@ -120,8 +120,9 @@ async function writePackageJson(
 
 /**
  * Writes a project with a TypeScript config, a TypeScript script that imports
- * another TypeScript file with a `.ts` extension, and one that imports it with
- * a `.js` extension.
+ * another TypeScript file with a `.ts` extension, and scripts that import it
+ * with a `.js` extension, without an extension, and through its directory.
+ * It also has a script with an enum, which Node.js can't strip.
  *
  * The config also has a `js-extension` task, whose action is a TypeScript file
  * imported with a `.js` extension.
@@ -185,6 +186,40 @@ console.log(greet(name));
     `import { greet } from "./helper.js";
 
 console.log(greet("the .js import"));
+`,
+  );
+
+  await writeUtf8File(
+    path.join(projectPath, "scripts", "no-extension.ts"),
+    `import { greet } from "./helper";
+
+console.log(greet("the import without an extension"));
+`,
+  );
+
+  await mkdir(path.join(projectPath, "scripts", "lib"));
+
+  await writeUtf8File(
+    path.join(projectPath, "scripts", "lib", "index.ts"),
+    `export { greet } from "../helper.ts";
+`,
+  );
+
+  await writeUtf8File(
+    path.join(projectPath, "scripts", "directory-import.ts"),
+    `import { greet } from "./lib";
+
+console.log(greet("the directory import"));
+`,
+  );
+
+  await writeUtf8File(
+    path.join(projectPath, "scripts", "enum.ts"),
+    `enum Greeting {
+  Hello = "hello from the enum",
+}
+
+console.log(Greeting.Hello);
 `,
   );
 }
@@ -320,6 +355,52 @@ describe("TypeScript mode", () => {
       );
     });
 
+    it("should suggest the .ts extension for an import without an extension", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/no-extension.ts"],
+        { preventTsx: true },
+      );
+
+      assert.notEqual(exitCode, 0, output);
+      assert.match(output, /HHE35/);
+      assert.ok(
+        output.includes(path.join(project.path, "scripts", "helper.ts")),
+        output,
+      );
+    });
+
+    it("should suggest the index.ts file for a directory import", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/directory-import.ts"],
+        { preventTsx: true },
+      );
+
+      assert.notEqual(exitCode, 0, output);
+      assert.match(output, /HHE35/);
+      assert.ok(
+        output.includes(path.join(project.path, "scripts", "lib", "index.ts")),
+        output,
+      );
+    });
+
+    it("should explain that Node.js can't run syntax like enums, instead of asking to report a bug", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/enum.ts"],
+        { preventTsx: true },
+      );
+
+      assert.notEqual(exitCode, 0, output);
+      assert.match(output, /ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX/);
+      assert.match(
+        output,
+        /Node\.js couldn't run one of your TypeScript files/,
+      );
+      assert.doesNotMatch(output, /report-bug/);
+    });
+
     describe("with a config symlinked from a package in the tsx mode", () => {
       const symlinkedConfigProject = createTmpDir(
         "typescript-mode-node-symlinked-config",
@@ -446,6 +527,39 @@ export default config;
 
       assert.equal(exitCode, 0, output);
       assert.match(output, /hello from the task/);
+    });
+
+    it("should resolve an import without an extension", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/no-extension.ts"],
+        { preventTsx: false },
+      );
+
+      assert.equal(exitCode, 0, output);
+      assert.match(output, /hello from the import without an extension/);
+    });
+
+    it("should resolve a directory import", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/directory-import.ts"],
+        { preventTsx: false },
+      );
+
+      assert.equal(exitCode, 0, output);
+      assert.match(output, /hello from the directory import/);
+    });
+
+    it("should run syntax that Node.js can't strip, like enums", async () => {
+      const { exitCode, output } = await runCli(
+        project.path,
+        ["run", "scripts/enum.ts"],
+        { preventTsx: false },
+      );
+
+      assert.equal(exitCode, 0, output);
+      assert.match(output, /hello from the enum/);
     });
 
     it(

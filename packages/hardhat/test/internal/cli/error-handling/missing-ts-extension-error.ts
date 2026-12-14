@@ -23,13 +23,35 @@ function createModuleNotFoundError(
   );
 }
 
+/**
+ * Creates an error like the one Node.js throws when an ESM import resolves to
+ * a directory.
+ */
+function createUnsupportedDirImportError(
+  importPath: string,
+  importerPath: string,
+  hint?: string,
+): Error {
+  return Object.assign(
+    new Error(
+      `Directory import '${importPath}' is not supported resolving ES modules imported from ${importerPath}${hint !== undefined ? `\n${hint}` : ""}`,
+    ),
+    { code: "ERR_UNSUPPORTED_DIR_IMPORT" },
+  );
+}
+
 describe("missing-ts-extension-error", () => {
   describe("detectMissingTsExtension", () => {
     const project = createTmpDir("missing-ts-extension-error", "describe");
 
     before(async () => {
       await writeUtf8File(path.join(project.path, "helper.ts"), "");
+      await writeUtf8File(path.join(project.path, "hardhat.common.ts"), "");
       await mkdir(path.join(project.path, "folder.ts"));
+      await mkdir(path.join(project.path, "lib"));
+      await writeUtf8File(path.join(project.path, "lib", "index.ts"), "");
+      await mkdir(path.join(project.path, "js-lib"));
+      await writeUtf8File(path.join(project.path, "js-lib", "index.js"), "");
       await mkdir(path.join(project.path, "node_modules", "pkg"));
       await writeUtf8File(
         path.join(project.path, "node_modules", "pkg", "helper.ts"),
@@ -77,6 +99,78 @@ describe("missing-ts-extension-error", () => {
       const error = createModuleNotFoundError(
         path.join(project.path, "folder.js"),
         path.join(project.path, "main.ts"),
+      );
+
+      assert.equal(await detectMissingTsExtension(error), undefined);
+    });
+
+    it("detects an import without an extension of an existing TypeScript file", async () => {
+      const error = createModuleNotFoundError(
+        path.join(project.path, "helper"),
+        path.join(project.path, "main.ts"),
+      );
+
+      assert.deepEqual(await detectMissingTsExtension(error), {
+        importPath: path.join(project.path, "helper"),
+        importerPath: path.join(project.path, "main.ts"),
+        suggestedPath: path.join(project.path, "helper.ts"),
+      });
+    });
+
+    it("detects an import without an extension of a TypeScript file with a dot in its name", async () => {
+      const error = createModuleNotFoundError(
+        path.join(project.path, "hardhat.common"),
+        path.join(project.path, "main.ts"),
+      );
+
+      assert.deepEqual(await detectMissingTsExtension(error), {
+        importPath: path.join(project.path, "hardhat.common"),
+        importerPath: path.join(project.path, "main.ts"),
+        suggestedPath: path.join(project.path, "hardhat.common.ts"),
+      });
+    });
+
+    it("ignores an import without an extension without a TypeScript file", async () => {
+      const error = createModuleNotFoundError(
+        path.join(project.path, "missing"),
+        path.join(project.path, "main.ts"),
+      );
+
+      assert.equal(await detectMissingTsExtension(error), undefined);
+    });
+
+    it("detects a directory import of a directory with an index.ts file", async () => {
+      const error = createUnsupportedDirImportError(
+        path.join(project.path, "lib"),
+        path.join(project.path, "main.ts"),
+      );
+
+      assert.deepEqual(await detectMissingTsExtension(error), {
+        importPath: path.join(project.path, "lib"),
+        importerPath: path.join(project.path, "main.ts"),
+        suggestedPath: path.join(project.path, "lib", "index.ts"),
+      });
+    });
+
+    it("detects a directory import when Node.js adds a hint after the message", async () => {
+      const error = createUnsupportedDirImportError(
+        path.join(project.path, "lib"),
+        path.join(project.path, "main.ts"),
+        'Did you mean to import "./lib/index.js"?',
+      );
+
+      assert.deepEqual(await detectMissingTsExtension(error), {
+        importPath: path.join(project.path, "lib"),
+        importerPath: path.join(project.path, "main.ts"),
+        suggestedPath: path.join(project.path, "lib", "index.ts"),
+      });
+    });
+
+    it("ignores a directory import of a directory without an index.ts file", async () => {
+      const error = createUnsupportedDirImportError(
+        path.join(project.path, "js-lib"),
+        path.join(project.path, "main.ts"),
+        'Did you mean to import "./js-lib/index.js"?',
       );
 
       assert.equal(await detectMissingTsExtension(error), undefined);

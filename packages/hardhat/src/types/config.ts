@@ -115,8 +115,7 @@ export interface HardhatConfig {
    *  - `"tsx"`: with `tsx`. This is the default.
    *  - `"node"`: with Node.js type stripping, without loading `tsx`.
    *
-   * It can't be set from the config. Hardhat versions that predate this field
-   * leave it `undefined`, which plugins should treat as `"tsx"`.
+   * It can't be set from the config.
    */
   typescript: "node" | "tsx";
 }

@@ -10,21 +10,31 @@ import { getErrorChain } from "../telemetry/error-classification/helpers.js";
  */
 const MODULE_NOT_FOUND_REGEX = /^Cannot find module '(.+)' imported from (.+)$/;
 
+/**
+ * The message of the `ERR_UNSUPPORTED_DIR_IMPORT` error that Node.js throws
+ * when an ESM import resolves to a directory.
+ */
+const UNSUPPORTED_DIR_IMPORT_REGEX =
+  /^Directory import '(.+)' is not supported resolving ES modules imported from (.+)$/;
+
 export interface MissingTsExtensionFailure {
-  /** The `.js` file that couldn't be found. */
+  /** The path that couldn't be imported. */
   importPath: string;
   /** The file that imports it. */
   importerPath: string;
-  /** The `.ts` file with the same name, which exists. */
+  /** The TypeScript file that the import refers to, which exists. */
   suggestedPath: string;
 }
 
 /**
- * Detect whether a given error was caused by importing a TypeScript file with
- * a `.js` extension.
+ * Detect whether a given error was caused by importing a TypeScript file
+ * without its `.ts` extension, which can be:
+ *  - a `.js` extension: `./x.js` when `./x.ts` exists
+ *  - no extension: `./x` when `./x.ts` exists
+ *  - a directory: `./dir` when `./dir/index.ts` exists
  *
- * tsx resolves `./x.js` to `./x.ts`, but Node.js doesn't, so running TypeScript
- * with Node.js's type stripping fails with an `ERR_MODULE_NOT_FOUND` that
+ * tsx resolves all of these to the TypeScript file, but Node.js doesn't, so
+ * running TypeScript with Node.js's type stripping fails with an error that
  * doesn't mention the TypeScript file.
  *
  * Files in `node_modules` are ignored, as Node.js doesn't strip types there,
@@ -34,14 +44,22 @@ export async function detectMissingTsExtension(
   error: Error,
 ): Promise<MissingTsExtensionFailure | undefined> {
   for (const chainedError of getErrorChain(error)) {
-    if (
-      !("code" in chainedError) ||
-      chainedError.code !== "ERR_MODULE_NOT_FOUND"
-    ) {
+    if (!("code" in chainedError)) {
       continue;
     }
 
-    const match = MODULE_NOT_FOUND_REGEX.exec(chainedError.message);
+    // Node.js may add a hint on the lines after the first one
+    const [firstLine] = chainedError.message.split("\n");
+
+    let match: RegExpExecArray | null = null;
+    let isDirectoryImport = false;
+
+    if (chainedError.code === "ERR_MODULE_NOT_FOUND") {
+      match = MODULE_NOT_FOUND_REGEX.exec(firstLine);
+    } else if (chainedError.code === "ERR_UNSUPPORTED_DIR_IMPORT") {
+      match = UNSUPPORTED_DIR_IMPORT_REGEX.exec(firstLine);
+      isDirectoryImport = true;
+    }
 
     if (match === null) {
       continue;
@@ -49,15 +67,11 @@ export async function detectMissingTsExtension(
 
     const [, importPath, importerPath] = match;
 
-    if (
-      path.extname(importPath) !== ".js" ||
-      isInNodeModules(importPath) ||
-      isInNodeModules(importerPath)
-    ) {
+    if (isInNodeModules(importPath) || isInNodeModules(importerPath)) {
       continue;
     }
 
-    const suggestedPath = `${importPath.slice(0, -".js".length)}.ts`;
+    const suggestedPath = getSuggestedPath(importPath, isDirectoryImport);
 
     // A directory can't be imported, so suggesting it wouldn't fix the import
     if (!(await exists(suggestedPath)) || (await isDirectory(suggestedPath))) {
@@ -68,6 +82,23 @@ export async function detectMissingTsExtension(
   }
 
   return undefined;
+}
+
+function getSuggestedPath(
+  importPath: string,
+  isDirectoryImport: boolean,
+): string {
+  if (isDirectoryImport) {
+    return path.join(importPath, "index.ts");
+  }
+
+  if (path.extname(importPath) === ".js") {
+    return `${importPath.slice(0, -".js".length)}.ts`;
+  }
+
+  // Imports without an extension, including names with a dot, like
+  // `./hardhat.common`, which tsx resolves to `./hardhat.common.ts`
+  return `${importPath}.ts`;
 }
 
 function isInNodeModules(filePath: string): boolean {
