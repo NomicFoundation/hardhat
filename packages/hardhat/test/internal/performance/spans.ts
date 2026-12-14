@@ -6,38 +6,40 @@ import {
   createTestEnvManager,
 } from "@nomicfoundation/hardhat-test-utils";
 
+import { MIN_TRACING_NODE_MAJOR } from "../../../src/internal/performance/constants.js";
+import {
+  setRootSpanAttribute,
+  setSpanAttribute,
+  span,
+} from "../../../src/internal/performance/spans.js";
 import {
   getCurrentSpanId,
   getTrace,
   getTraceId,
   initPerformanceTracing,
-  resetPerformanceTracingForTesting,
   runInRootSpan,
-  setRootSpanAttribute,
-  setSpanAttribute,
-  span,
-  spanSync,
-} from "../../../src/internal/performance/spans.js";
-import { isNodeWithCheapAsyncLocalStorage } from "../../../src/internal/performance/support.js";
+} from "../../../src/internal/performance/tracing.js";
+import { resetPerformanceTracing } from "../../test-helpers/reset-performance-tracing.js";
 
 // The formats Sentry requires of a trace id and a span id
 const TRACE_ID_FORMAT = /^[0-9a-f]{32}$/;
 const SPAN_ID_FORMAT = /^[0-9a-f]{16}$/;
 
-const tracingIsSupported = isNodeWithCheapAsyncLocalStorage({
-  runtime: process.versions.bun !== undefined ? "bun" : "node",
-  version: process.versions.node,
-});
+// Whether this runtime can trace at all. It's read from the Node.js version,
+// rather than from `shouldEnableTracing`, so that a regression there fails
+// these tests instead of skipping them.
+const tracingIsSupported =
+  parseInt(process.versions.node.split(".")[0], 10) >= MIN_TRACING_NODE_MAJOR;
 
 describe("performance spans", () => {
   const { setEnvVar } = createTestEnvManager();
 
   beforeEach(() => {
-    resetPerformanceTracingForTesting();
+    resetPerformanceTracing();
   });
 
   afterEach(() => {
-    resetPerformanceTracingForTesting();
+    resetPerformanceTracing();
   });
 
   describe("before tracing is initialized", () => {
@@ -60,10 +62,6 @@ describe("performance spans", () => {
       );
 
       assert.equal(result, 1);
-      assert.equal(
-        spanSync("hardhat.task", "b", () => 2),
-        2,
-      );
       assert.equal(getTrace(), undefined);
     });
 
@@ -83,6 +81,32 @@ describe("performance spans", () => {
     });
   });
 
+  describe(
+    "when the root attributes can't be computed",
+    { skip: !tracingIsSupported },
+    () => {
+      beforeEach(() => {
+        setEnvVar("HARDHAT_TEST_PERFORMANCE_TRACING", "on");
+      });
+
+      it("turns tracing off instead of throwing", async () => {
+        initPerformanceTracing(() => {
+          throw new Error("Can't compute the root attributes");
+        });
+
+        assert.equal(getTrace(), undefined);
+        assert.match(getTraceId() ?? "", TRACE_ID_FORMAT);
+        assert.equal(
+          await runInRootSpan(
+            async () => await span("hardhat.task", "a", async () => 1),
+          ),
+          1,
+        );
+        assert.equal(getTrace(), undefined);
+      });
+    },
+  );
+
   describe("when tracing is on", { skip: !tracingIsSupported }, () => {
     beforeEach(() => {
       setEnvVar("HARDHAT_TEST_PERFORMANCE_TRACING", "on");
@@ -98,6 +122,16 @@ describe("performance spans", () => {
       assert.equal(trace.rootSpan.op, "hardhat.cli");
       assert.match(trace.rootSpan.id, SPAN_ID_FORMAT);
       assert.deepEqual(trace.rootSpan.attributes, { root: true });
+    });
+
+    it("records how the run came to be traced", () => {
+      const trace = getTrace();
+
+      assert.ok(trace !== undefined, "The trace should exist");
+      // These tests run from the monorepo's source tree, with tracing forced
+      assert.equal(trace.environment, "development");
+      assert.equal(trace.sampleRate, 1);
+      assert.equal(trace.forced, true);
     });
 
     it("nests spans across await boundaries", async () => {
@@ -147,18 +181,6 @@ describe("performance spans", () => {
           ["b", ["b-child"]],
         ],
       );
-    });
-
-    it("nests synchronous spans", async () => {
-      await runInRootSpan(async () => {
-        spanSync("hardhat.task", "sync", () => {
-          spanSync("hardhat.task", "sync-child", () => {});
-        });
-      });
-
-      const sync = getTrace()?.rootSpan.spans[0];
-      assert.equal(sync?.description, "sync");
-      assert.equal(sync?.spans[0].description, "sync-child");
     });
 
     it("ends a throwing span as failed and rethrows", async () => {
