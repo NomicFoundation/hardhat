@@ -1,3 +1,4 @@
+import type { AccountSignerResolver } from "./handlers/accounts/account-signer-handler.js";
 import type { RequestHandler } from "./types.js";
 import type {
   ChainType,
@@ -9,6 +10,7 @@ import { numberToHexString } from "@nomicfoundation/hardhat-utils/hex";
 import { getPrivateKey } from "../accounts/get-private-key.js";
 import { isHttpNetworkHdAccountsConfig } from "../type-validation.js";
 
+import { AccountSignerHandler } from "./handlers/accounts/account-signer-handler.js";
 import { AutomaticSenderHandler } from "./handlers/accounts/automatic-sender-handler.js";
 import { FixedSenderHandler } from "./handlers/accounts/fixed-sender-handler.js";
 import { HDWalletHandler } from "./handlers/accounts/hd-wallet-handler.js";
@@ -21,12 +23,15 @@ import { FixedGasPriceHandler } from "./handlers/gas/fixed-gas-price-handler.js"
 
 /**
  * This function returns an handlers array based on the values in the NetworkConnection and NetworkConfig.
- * The order of the handlers, if all are present, is: chain handler, gas handlers (gasPrice first, then gas), sender handler and accounts handler.
+ * The order of the handlers, if all are present, is: chain handler, gas handlers (gasPrice first, then gas), sender handler, account signer handler and accounts handler.
  * The order is important to get a correct result when the handlers are executed.
  */
 export async function createHandlersArray<
   ChainTypeT extends ChainType | string,
->(networkConnection: NetworkConnection<ChainTypeT>): Promise<RequestHandler[]> {
+>(
+  networkConnection: NetworkConnection<ChainTypeT>,
+  resolveAccountSigner: AccountSignerResolver,
+): Promise<RequestHandler[]> {
   const requestHandlers = [];
 
   const networkConfig = networkConnection.networkConfig;
@@ -109,6 +114,12 @@ export async function createHandlersArray<
       new FixedSenderHandler(networkConnection.provider, networkConfig.from),
     );
   }
+
+  // This handler runs on every network, so plugins can sign for accounts that
+  // neither the node nor the local accounts know.
+  requestHandlers.push(
+    new AccountSignerHandler(networkConnection.provider, resolveAccountSigner),
+  );
 
   if (networkConfig.type === "http") {
     const accounts = networkConfig.accounts;
