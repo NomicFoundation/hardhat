@@ -95,9 +95,14 @@ type AcquireResult =
  * - **Uncontended acquisition:** One temp file write + one `linkSync` — takes
  *   less than 1ms on most systems.
  * - **Stale lock recovery:** One `readFileSync` to read metadata, one
- *   `process.kill(pid, 0)` liveness check, and one `unlinkSync` to remove the
- *   stale lock file before retrying acquisition. The retry is immediate (no
- *   sleep), so recovery adds sub-millisecond overhead.
+ *   `process.kill(pid, 0)` liveness check, then an atomic `renameSync` of the
+ *   lock path to a reclaim path, a metadata identity check on the reclaimed
+ *   file, and an `unlinkSync` of that reclaim path before retrying
+ *   acquisition. If the reclaimed file no longer matches the stale metadata
+ *   (another process replaced the lock in between), the file is renamed back
+ *   to the lock path so a live holder is not stolen from. The retry after a
+ *   successful reclaim is immediate (no sleep), so recovery adds
+ *   sub-millisecond overhead.
  * - **Contended (live holder):** Polls with exponential backoff starting at
  *   5ms and doubling each iteration until capped at 200ms. Worst-case latency
  *   after the lock is released is up to `MAX_POLL_INTERVAL_MS` (200ms).
@@ -423,10 +428,13 @@ export class MultiProcessMutex {
 
   #tryUnlockingStaleLock(metadata: LockMetadata | undefined): boolean {
     const lockPath = this.#lockFilePath;
+    const reclaimPath = `${lockPath}.reclaim-${process.pid}-${PROCESS_SESSION_ID}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+    // Atomically move the lock aside first. A plain unlink after the
+    // staleness check can delete a different process's lock if that process
+    // reclaimed and reacquired between the check and the unlink.
     try {
-      fs.unlinkSync(lockPath);
-      log(`Removed stale lock at ${lockPath}`);
+      fs.renameSync(lockPath, reclaimPath);
     } catch (e) {
       ensureNodeErrnoExceptionError(e);
 
@@ -443,10 +451,98 @@ export class MultiProcessMutex {
       throw new MultiProcessMutexError(lockPath, e);
     }
 
+    const reclaimedMetadata = this.#readMetadataFromPath(reclaimPath);
+
+    if (!this.#isSameLockIdentity(reclaimedMetadata, metadata)) {
+      // Another process replaced the lock after our staleness check. Put it
+      // back so we do not steal a live holder's lock file.
+      log(
+        `Reclaimed lock at ${lockPath} no longer matches expected stale metadata, restoring`,
+      );
+      this.#restoreReclaimedLock(reclaimPath, lockPath);
+      return false;
+    }
+
+    try {
+      fs.unlinkSync(reclaimPath);
+      log(`Removed stale lock at ${lockPath}`);
+    } catch (e) {
+      ensureNodeErrnoExceptionError(e);
+
+      if (e.code === "ENOENT") {
+        // Already removed — treat as a successful reclaim
+        log(`Reclaimed stale lock at ${reclaimPath} already removed`);
+      } else {
+        this.#restoreReclaimedLock(reclaimPath, lockPath);
+
+        if (e.code === "EACCES" || e.code === "EPERM" || e.code === "EBUSY") {
+          throw new StaleMultiProcessMutexError(lockPath, metadata?.uid, e);
+        }
+
+        throw new MultiProcessMutexError(lockPath, e);
+      }
+    }
+
     // Best-effort cleanup of orphaned temp files from dead processes
     this.#cleanupDeadProcessTempFiles();
 
     return true;
+  }
+
+  /**
+   * Returns true when both sides describe the same lock identity. Missing
+   * metadata on both sides (corrupt or empty lock) is treated as a match so
+   * reclaim of unreadable stale locks still works.
+   */
+  #isSameLockIdentity(
+    actual: LockMetadata | undefined,
+    expected: LockMetadata | undefined,
+  ): boolean {
+    if (actual === undefined && expected === undefined) {
+      return true;
+    }
+
+    if (actual === undefined || expected === undefined) {
+      return false;
+    }
+
+    return (
+      actual.pid === expected.pid &&
+      actual.hostname === expected.hostname &&
+      actual.createdAt === expected.createdAt &&
+      actual.platform === expected.platform &&
+      actual.sessionId === expected.sessionId &&
+      actual.uid === expected.uid
+    );
+  }
+
+  #restoreReclaimedLock(reclaimPath: string, lockPath: string): void {
+    try {
+      fs.renameSync(reclaimPath, lockPath);
+    } catch (e) {
+      ensureNodeErrnoExceptionError(e);
+
+      if (e.code === "ENOENT") {
+        return;
+      }
+
+      if (e.code === "EEXIST") {
+        // Someone else already installed a lock at the path. Drop the
+        // reclaimed file; the previous holder will see ENOENT on release,
+        // which is already handled.
+        try {
+          fs.unlinkSync(reclaimPath);
+        } catch {
+          // Best effort
+        }
+        log(
+          `Could not restore reclaimed lock to ${lockPath}; path already occupied`,
+        );
+        return;
+      }
+
+      throw new MultiProcessMutexError(lockPath, e);
+    }
   }
 
   /**
@@ -482,8 +578,12 @@ export class MultiProcessMutex {
   }
 
   #readMetadata(): LockMetadata | undefined {
+    return this.#readMetadataFromPath(this.#lockFilePath);
+  }
+
+  #readMetadataFromPath(filePath: string): LockMetadata | undefined {
     try {
-      const content = fs.readFileSync(this.#lockFilePath, "utf8");
+      const content = fs.readFileSync(filePath, "utf8");
       const parsed: unknown = JSON.parse(content);
 
       if (
