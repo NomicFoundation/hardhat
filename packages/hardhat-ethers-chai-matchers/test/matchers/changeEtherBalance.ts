@@ -214,6 +214,16 @@ describe("INTEGRATION: changeEtherBalance matcher", { timeout: 60000 }, () => {
           ).to.changeEtherBalance(ethers, sender, -200);
         });
 
+        it("should exclude the transaction fee when the sender is given as a lowercase address", async () => {
+          await expect(() =>
+            sender.sendTransaction({
+              to: receiver.address,
+              gasPrice: 1,
+              value: 200,
+            }),
+          ).to.changeEtherBalance(ethers, sender.address.toLowerCase(), -200);
+        });
+
         it("should pass on negative case when expected balance does not satisfy the predicate", async () => {
           await expect(() =>
             sender.sendTransaction({

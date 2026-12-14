@@ -227,6 +227,20 @@ describe("INTEGRATION: changeEtherBalances matcher", { timeout: 60000 }, () => {
           );
         });
 
+        it("should exclude the transaction fee when the sender is given as a lowercase address", async () => {
+          await expect(() =>
+            sender.sendTransaction({
+              to: receiver.address,
+              gasPrice: 1,
+              value: 200,
+            }),
+          ).to.changeEtherBalances(
+            ethers,
+            [sender.address.toLowerCase(), receiver.address.toLowerCase()],
+            [-200, 200],
+          );
+        });
+
         it("should pass when given a single address", async () => {
           await expect(() =>
             sender.sendTransaction({ to: receiver.address, value: 200 }),
