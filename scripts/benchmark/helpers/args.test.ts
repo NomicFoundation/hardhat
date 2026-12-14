@@ -111,6 +111,17 @@ describe("benchmark resolveAndValidateArgs", () => {
     );
   });
 
+  it("rejects malformed or unsafe benchmark counts", () => {
+    for (const flag of ["--warmup", "--runs"]) {
+      for (const value of ["3.5", "2runs", "9007199254740992"]) {
+        assert.throws(
+          () => resolveAndValidateArgs(["--scenario", "x", flag, value]),
+          new RegExp(`${flag} must be`),
+        );
+      }
+    }
+  });
+
   it("rejects an unknown option", () => {
     assert.throws(
       () => resolveAndValidateArgs(["--scenario", "x", "--run", "3"]),

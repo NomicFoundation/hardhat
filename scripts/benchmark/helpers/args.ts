@@ -72,18 +72,24 @@ export function resolveAndValidateArgs(args: string[]): BenchArgs | undefined {
   }
 
   const warmupRaw = values.warmup;
-  const warmup = warmupRaw !== undefined ? parseInt(warmupRaw, 10) : 0;
+  const warmup = warmupRaw === undefined ? 0 : Number(warmupRaw);
 
-  if (warmupRaw !== undefined && (isNaN(warmup) || warmup < 0)) {
+  if (
+    warmupRaw !== undefined &&
+    (!/^[0-9]+$/.test(warmupRaw) || !Number.isSafeInteger(warmup))
+  ) {
     throw cliError(cli, "--warmup must be a non-negative integer");
   }
 
   const runsRaw = values.runs;
-  const runs = runsRaw !== undefined ? parseInt(runsRaw, 10) : undefined;
+  const runs = runsRaw === undefined ? undefined : Number(runsRaw);
 
   if (
     runsRaw !== undefined &&
-    (runs === undefined || isNaN(runs) || runs < 1)
+    (!/^[0-9]+$/.test(runsRaw) ||
+      runs === undefined ||
+      !Number.isSafeInteger(runs) ||
+      runs < 1)
   ) {
     throw cliError(cli, "--runs must be a positive integer");
   }
