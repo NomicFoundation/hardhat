@@ -58,6 +58,7 @@ export async function emitWithArgs<
     Promise.resolve(txHashResult.value),
     contract,
     eventName,
+    expectedAbiEvent,
   );
 
   const expectedTopics = getExpectedTopics(expectedAbiEvent, expectedArgs);

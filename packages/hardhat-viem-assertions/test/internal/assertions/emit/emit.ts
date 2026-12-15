@@ -137,6 +137,35 @@ describe("emit", () => {
     );
   });
 
+  it("should not match an anonymous event when a non-anonymous event was emitted", async () => {
+    const contract = await viem.deployContract("Events");
+
+    await assertRejects(
+      viem.assertions.emit(
+        contract.write.emitInt([1n]),
+        contract,
+        "AnonymousEvent",
+      ),
+      (error) =>
+        isExpectedError(
+          error,
+          `No events were emitted for contract with address "${contract.address}" and event name "AnonymousEvent"`,
+          false,
+          true,
+        ),
+    );
+  });
+
+  it("should match any overload of an overloaded event", async () => {
+    const contract = await viem.deployContract("Events");
+
+    await viem.assertions.emit(
+      contract.write.emitSameEventDifferentArgs3([1n, 2n, "hello"]),
+      contract,
+      "SameEventDifferentArgs",
+    );
+  });
+
   it("should not match an event emitted by a different tx in the same block", async () => {
     const contract = await viem.deployContract("Events");
 

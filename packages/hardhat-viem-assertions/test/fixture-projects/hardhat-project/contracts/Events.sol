@@ -21,6 +21,13 @@ contract Events {
   event SameEventDifferentArgs(uint u, uint v);
   event SameEventDifferentArgs(uint u, string s);
   event SameEventDifferentArgs(uint u, uint v, string s);
+  event OverloadedUnnamedArgs(uint);
+  event OverloadedUnnamedArgs(uint, uint);
+  event OverloadedWithZeroArgs();
+  event OverloadedWithZeroArgs(uint u);
+  event AnonymousEvent(uint indexed a, uint b) anonymous;
+  event MixedAnonymousOverload(uint u);
+  event MixedAnonymousOverload(uint indexed a, uint b) anonymous;
   event WithString(string s);
   event WithArray(uint[] a);
   event WithStruct(TestStruct a);
@@ -79,6 +86,32 @@ contract Events {
 
   function emitSameEventDifferentArgs3(uint u, uint v, string memory s) public {
     emit SameEventDifferentArgs(u, v, s);
+  }
+
+  function emitSameEventDifferentArgs1And3(
+    uint u,
+    uint v,
+    string memory s
+  ) public {
+    emit SameEventDifferentArgs(u);
+    emit SameEventDifferentArgs(u, v, s);
+  }
+
+  function emitOverloadedUnnamedArgsBoth(uint u, uint v) public {
+    emit OverloadedUnnamedArgs(u);
+    emit OverloadedUnnamedArgs(u, v);
+  }
+
+  function emitOverloadedWithZeroArgs0() public {
+    emit OverloadedWithZeroArgs();
+  }
+
+  function emitOverloadedWithZeroArgs1(uint u) public {
+    emit OverloadedWithZeroArgs(u);
+  }
+
+  function emitMixedAnonymousOverloadRegular(uint u) public {
+    emit MixedAnonymousOverload(u);
   }
 
   function emitString(string memory s) public {
