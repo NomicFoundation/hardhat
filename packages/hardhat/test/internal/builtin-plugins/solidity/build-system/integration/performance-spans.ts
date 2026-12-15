@@ -74,12 +74,42 @@ describe("performance spans of a build", { skip: !tracingIsSupported }, () => {
       assert.equal(job.description, "0.8.30");
       assert.deepEqual(job.attributes, {
         "solc.version": "0.8.30",
+        "solc.via_ir": false,
         "solidity.root_files": 1,
         "solidity.files": 1,
         "solc.success": true,
       });
       assert.equal(job.success, true);
     }
+  });
+
+  it("records whether each compilation job uses the IR pipeline", async () => {
+    await using project = await useTestProjectTemplate({
+      name: "test",
+      version: "1.0.0",
+      files: {
+        "contracts/A.sol": `// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.30;\ncontract A {}`,
+      },
+    });
+    const hre = await createHardhatRuntimeEnvironment(
+      { solidity: { version: "0.8.30", settings: { viaIR: true } } },
+      {},
+      project.path,
+    );
+
+    initPerformanceTracing();
+    await runInRootSpan(
+      async () =>
+        await hre.solidity.build(await hre.solidity.getRootFilePaths(), {
+          quiet: true,
+        }),
+    );
+
+    const rootSpan = getTrace()?.rootSpan;
+    assert.ok(rootSpan !== undefined, "Tracing should be on");
+
+    const [job] = findSpans(rootSpan, "solc.compile");
+    assert.equal(job.attributes["solc.via_ir"], true);
   });
 
   it("records whether each compilation job compiled", async () => {

@@ -14,6 +14,7 @@ export function getCompilationJobSpanAttributes(
 
   return {
     "solc.version": job.solcConfig.version,
+    "solc.via_ir": job.solcConfig.settings?.viaIR === true,
     "solidity.root_files": job.dependencyGraph.getRoots().size,
     "solidity.files": fileCount,
   };
