@@ -5,7 +5,7 @@ import type { Abi, AbiEvent, ContractEventName, Hash } from "viem";
 
 import assert from "node:assert/strict";
 
-import { parseEventLogs, isHash } from "viem";
+import { isHash, parseEventLogs, toEventSelector } from "viem";
 
 import { settle } from "../../helpers.js";
 
@@ -17,6 +17,7 @@ export async function handleEmit<
   txHash: Hash | Promise<Hash>,
   contract: TContract,
   eventName: ContractEventName<TContract["abi"]>,
+  expectedAbiEvent?: AbiEvent,
 ): Promise<Array<{ args?: Record<string, any> }>> {
   // Settle `txHash` first so the tx doesn't leak into the next test, but
   // defer rethrowing so ABI errors still take precedence over tx reverts.
@@ -60,10 +61,31 @@ export async function handleEmit<
     (log) => log.address.toLowerCase() === contractAddress,
   );
 
+  // When matching a single resolved overload, parse only against that ABI item
+  // so logs from other overloads with the same name are not decoded as matches.
+  // For anonymous events, also filter out logs whose topic[0] matches any
+  // non-anonymous event in the contract ABI (matching viem's whole-ABI guard).
+  let logsToParse = ownLogs;
+  if (expectedAbiEvent?.anonymous === true) {
+    const knownEventSelectors = new Set(
+      contract.abi
+        .filter(
+          (item): item is AbiEvent =>
+            item.type === "event" && item.anonymous !== true,
+        )
+        .map((item) => toEventSelector(item).toLowerCase()),
+    );
+    logsToParse = ownLogs.filter(
+      (log) =>
+        log.topics[0] === undefined ||
+        !knownEventSelectors.has(log.topics[0].toLowerCase()),
+    );
+  }
+
   const parsedLogs = parseEventLogs({
-    abi: contract.abi,
+    abi: expectedAbiEvent !== undefined ? [expectedAbiEvent] : contract.abi,
     eventName,
-    logs: ownLogs,
+    logs: logsToParse,
   });
 
   assert.ok(

@@ -230,6 +230,153 @@ describe("emitWithArgs", () => {
           ),
       );
     });
+
+    it("should not match an overload with fewer arguments when a different overload was emitted", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitSameEventDifferentArgs3([1n, 2n, "hello"]),
+          contract,
+          "SameEventDifferentArgs",
+          [1n],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "SameEventDifferentArgs"`,
+            false,
+            true,
+          ),
+      );
+    });
+
+    it("should not match a zero-argument overload when a one-argument overload was emitted", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitOverloadedWithZeroArgs1([1n]),
+          contract,
+          "OverloadedWithZeroArgs",
+          [],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "OverloadedWithZeroArgs"`,
+            false,
+            true,
+          ),
+      );
+    });
+
+    it("should not match a one-argument overload when a zero-argument overload was emitted", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitOverloadedWithZeroArgs0(),
+          contract,
+          "OverloadedWithZeroArgs",
+          [1n],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "OverloadedWithZeroArgs"`,
+            false,
+            true,
+          ),
+      );
+    });
+
+    it("should not match an anonymous event when a non-anonymous event was emitted", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitInt([1n]),
+          contract,
+          "AnonymousEvent",
+          [anyValue, 1n],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "AnonymousEvent"`,
+            false,
+            true,
+          ),
+      );
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitMixedAnonymousOverloadRegular([1n]),
+          contract,
+          "MixedAnonymousOverload",
+          [anyValue, 1n],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "MixedAnonymousOverload"`,
+            false,
+            true,
+          ),
+      );
+    });
+
+    it("should not decode a shorter overload when asserting a longer overload", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitSameEventDifferentArgs1([1n]),
+          contract,
+          "SameEventDifferentArgs",
+          [1n, 2n, "hello"],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            `No events were emitted for contract with address "${contract.address}" and event name "SameEventDifferentArgs"`,
+            false,
+            true,
+          ),
+      );
+    });
+
+    it("should ignore logs from other overloads with unnamed parameters in the same transaction", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await viem.assertions.emitWithArgs(
+        contract.write.emitOverloadedUnnamedArgsBoth([1n, 2n]),
+        contract,
+        "OverloadedUnnamedArgs",
+        [1n, 2n],
+      );
+    });
+
+    it("should report a single-event argument diff when another overload was also emitted", async () => {
+      const contract = await viem.deployContract("Events");
+
+      await assertRejects(
+        viem.assertions.emitWithArgs(
+          contract.write.emitSameEventDifferentArgs1And3([1n, 2n, "hello"]),
+          contract,
+          "SameEventDifferentArgs",
+          [1n, 2n, "wrong"],
+        ),
+        (error) =>
+          isExpectedError(
+            error,
+            "The event arguments do not match the expected ones.",
+            [1n, 2n, "hello"],
+            [1n, 2n, "wrong"],
+          ),
+      );
+    });
   });
 
   it("should compare address arguments case-insensitively", async () => {
