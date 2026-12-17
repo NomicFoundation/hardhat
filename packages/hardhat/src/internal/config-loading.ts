@@ -11,7 +11,10 @@ import { isObject } from "@nomicfoundation/hardhat-utils/lang";
 import { findClosestPackageRoot } from "@nomicfoundation/hardhat-utils/package";
 import { resolveFromRoot } from "@nomicfoundation/hardhat-utils/path";
 
-import { readTypeScriptMode } from "./core/typescript-mode.js";
+import {
+  assertTypeScriptModeIsSupported,
+  readTypeScriptMode,
+} from "./core/typescript-mode.js";
 
 const log = createDebug("hardhat:core:config-loading");
 
@@ -157,11 +160,17 @@ async function importConfigFileWithTsxFallback(configPath: string) {
         // The "node" TypeScript mode must never load tsx. The mode is read from
         // the config path, not its real path, as that's how the project root
         // is resolved.
-        const typescriptMode = await readTypeScriptMode(
-          await findClosestPackageRoot(configPath),
-        );
+        const packageRoot = await findClosestPackageRoot(configPath);
+        const typescriptMode = await readTypeScriptMode(packageRoot);
 
         if (typescriptMode === "node") {
+          // Node.js can't strip types, so this explains why, instead of
+          // throwing its error
+          assertTypeScriptModeIsSupported(
+            typescriptMode,
+            path.join(packageRoot, "package.json"),
+          );
+
           throw error;
         }
 

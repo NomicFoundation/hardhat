@@ -676,6 +676,30 @@ Node.js requires TypeScript files to be imported with their \`.ts\` extension. P
 
 If the import uses an entry from the \`imports\` field of \`package.json\`, change the extension in that entry instead.`,
       },
+      NODE_TYPESCRIPT_MODE_UNSUPPORTED_NODE_VERSION: {
+        number: 36,
+        messageTemplate: `Node.js {nodeVersion} doesn't support the "node" TypeScript mode, set in {packageJsonPath}.
+
+Please upgrade Node.js to {minimumVersion} or later.`,
+        websiteTitle: `Node.js version doesn't support the "node" TypeScript mode`,
+        websiteDescription: `Your project's \`package.json\` sets \`"hardhat": { "typescript": "node" }\`, so Hardhat runs your TypeScript with Node.js type stripping.
+
+This setting needs Node.js 22.18.0 or later, or Node.js 24.3.0 or later.
+
+Please upgrade Node.js and try again. If you can't upgrade, remove the setting from your \`package.json\`, and Hardhat will run your TypeScript with tsx instead.`,
+      },
+      NODE_TYPESCRIPT_MODE_TYPE_STRIPPING_DISABLED: {
+        number: 37,
+        messageTemplate: `Node.js type stripping is turned off, but the "node" TypeScript mode, set in {packageJsonPath}, needs it.
+
+Please remove the --no-experimental-strip-types or --no-strip-types flag, which may be in NODE_OPTIONS, and try again.`,
+        websiteTitle: `Node.js type stripping is turned off in the "node" TypeScript mode`,
+        websiteDescription: `Your project's \`package.json\` sets \`"hardhat": { "typescript": "node" }\`, so Hardhat runs your TypeScript with Node.js type stripping.
+
+Type stripping is turned off in the Node.js process running Hardhat. This happens when it gets the \`--no-experimental-strip-types\` or \`--no-strip-types\` flag, often through the \`NODE_OPTIONS\` environment variable.
+
+Please remove that flag and try again. If you need type stripping turned off, remove the setting from your \`package.json\`, and Hardhat will run your TypeScript with tsx instead.`,
+      },
     },
     INTERNAL: {
       ASSERTION_ERROR: {

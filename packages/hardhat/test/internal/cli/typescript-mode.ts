@@ -31,8 +31,9 @@ const INDEX_URL = new URL("../../../dist/src/index.js", import.meta.url).href;
 const CONFIG_URL = new URL("../../../dist/src/config.js", import.meta.url).href;
 
 /**
- * The flag that disables Node.js type stripping, which is what makes Hardhat
- * fall back to tsx to import a TypeScript config.
+ * The flag that disables Node.js type stripping. In the "tsx" mode, it makes
+ * Hardhat fall back to tsx to import a TypeScript config, and in the "node"
+ * mode, it makes Hardhat throw.
  */
 const NO_STRIP_TYPES_FLAG = [
   "--no-experimental-strip-types",
@@ -308,7 +309,7 @@ describe("TypeScript mode", () => {
     });
 
     it(
-      "shouldn't fall back to tsx to import the config when Node.js can't strip types",
+      "should throw before importing the config when type stripping is turned off",
       { skip: NO_STRIP_TYPES_FLAG === undefined },
       async () => {
         assert.ok(NO_STRIP_TYPES_FLAG !== undefined, "Unreachable");
@@ -320,7 +321,8 @@ describe("TypeScript mode", () => {
         );
 
         assert.notEqual(exitCode, 0, output);
-        assert.match(output, /ERR_UNKNOWN_FILE_EXTENSION/);
+        assert.match(output, /HHE37/);
+        assert.doesNotMatch(output, /config imported/);
         assert.doesNotMatch(output, /tsx was loaded/);
       },
     );
@@ -448,7 +450,7 @@ export default config;
       });
 
       it(
-        "shouldn't fall back to tsx to import the config when Node.js can't strip types",
+        "should throw before importing the config when type stripping is turned off",
         { skip: NO_STRIP_TYPES_FLAG === undefined },
         async () => {
           assert.ok(NO_STRIP_TYPES_FLAG !== undefined, "Unreachable");
@@ -460,7 +462,7 @@ export default config;
           );
 
           assert.notEqual(exitCode, 0, output);
-          assert.match(output, /ERR_UNKNOWN_FILE_EXTENSION/);
+          assert.match(output, /HHE37/);
           assert.doesNotMatch(output, /tsx was loaded/);
         },
       );

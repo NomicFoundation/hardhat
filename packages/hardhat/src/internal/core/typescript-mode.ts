@@ -1,13 +1,29 @@
 import type { HardhatConfig } from "../../types/config.js";
+import type { SemverVersion } from "@nomicfoundation/hardhat-utils/fast-semver";
 import type { PackageJson } from "@nomicfoundation/hardhat-utils/package";
 
 import path from "node:path";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
+import {
+  lowerThan,
+  parseVersion,
+} from "@nomicfoundation/hardhat-utils/fast-semver";
 import { isObject } from "@nomicfoundation/hardhat-utils/lang";
 import { readClosestPackageJson } from "@nomicfoundation/hardhat-utils/package";
+import { getRuntimeInfo } from "@nomicfoundation/hardhat-utils/runtime";
 
 export type TypeScriptMode = HardhatConfig["typescript"];
+
+/**
+ * The first Node.js versions that run TypeScript with type stripping without
+ * an experimental warning, by release line. Any later major version supports
+ * it.
+ */
+const NODE_TYPESCRIPT_MODE_MIN_VERSIONS: readonly SemverVersion[] = [
+  [22, 18, 0],
+  [24, 3, 0],
+];
 
 /**
  * The TypeScript mode of a project whose `package.json` doesn't set one.
@@ -115,6 +131,79 @@ export async function readTypeScriptMode(
   const packageJson = await readClosestPackageJson(projectRoot);
 
   return getTypeScriptMode(packageJson, path.join(projectRoot, "package.json"));
+}
+
+/**
+ * Returns the minimum Node.js version that the `"node"` TypeScript mode needs,
+ * if the given one is lower.
+ *
+ * @param nodeVersion A Node.js version, as in `process.versions.node`.
+ * @returns The minimum Node.js version to upgrade to, or `undefined` if the
+ * given one supports the `"node"` TypeScript mode, or can't be parsed.
+ */
+export function getMinNodeVersionForNodeTypeScriptMode(
+  nodeVersion: string,
+): string | undefined {
+  const version = parseVersion(nodeVersion, { allowPrerelease: true });
+
+  // As when checking Hardhat's minimum Node.js version, a version that can't
+  // be parsed is assumed to be supported
+  if (version === undefined) {
+    return undefined;
+  }
+
+  const minVersion = NODE_TYPESCRIPT_MODE_MIN_VERSIONS.find(
+    ([major]) => major >= version[0],
+  );
+
+  if (minVersion === undefined || !lowerThan(version, minVersion)) {
+    return undefined;
+  }
+
+  return minVersion.join(".");
+}
+
+/**
+ * Throws if the current process can't run a project's TypeScript in the given
+ * TypeScript mode.
+ *
+ * Only the `"node"` mode has requirements, and only when running on Node.js:
+ * a version that supports type stripping without an experimental warning,
+ * with type stripping turned on.
+ *
+ * @param mode The TypeScript mode of the project.
+ * @param packageJsonPath The path to the `package.json` that sets the mode,
+ * used in errors.
+ * @throws HardhatError if the current process can't run the given mode.
+ */
+export function assertTypeScriptModeIsSupported(
+  mode: TypeScriptMode,
+  packageJsonPath: string,
+): void {
+  if (mode !== "node" || getRuntimeInfo()?.runtime !== "node") {
+    return;
+  }
+
+  const nodeVersion = process.versions.node;
+  const minimumVersion = getMinNodeVersionForNodeTypeScriptMode(nodeVersion);
+
+  // The version is checked first, as the versions that don't support the
+  // mode also report type stripping as turned off
+  if (minimumVersion !== undefined) {
+    throw new HardhatError(
+      HardhatError.ERRORS.CORE.GENERAL
+        .NODE_TYPESCRIPT_MODE_UNSUPPORTED_NODE_VERSION,
+      { packageJsonPath, nodeVersion, minimumVersion },
+    );
+  }
+
+  if (process.features.typescript === false) {
+    throw new HardhatError(
+      HardhatError.ERRORS.CORE.GENERAL
+        .NODE_TYPESCRIPT_MODE_TYPE_STRIPPING_DISABLED,
+      { packageJsonPath },
+    );
+  }
 }
 
 function isTypeScriptMode(value: unknown): value is TypeScriptMode {
