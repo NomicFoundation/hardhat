@@ -1,3 +1,4 @@
+import type { HardhatRuntimeEnvironment } from "../../../../types/hre.js";
 import type {
   BuildScope,
   SolidityBuildSystem,
@@ -10,6 +11,7 @@ import {
 } from "@nomicfoundation/hardhat-errors";
 import { resolveFromRoot } from "@nomicfoundation/hardhat-utils/path";
 
+import { span } from "../../../performance/spans.js";
 import { throwIfSolidityBuildFailed } from "../build-results.js";
 import { isNpmRootPath } from "../build-system/root-paths-utils.js";
 
@@ -30,7 +32,17 @@ interface BuildActionResult {
 const buildAction: NewTaskActionFunction<BuildActionArguments> = async (
   args: BuildActionArguments,
   hre,
-): Promise<BuildActionResult> => {
+): Promise<BuildActionResult> =>
+  await span(
+    "hardhat.task",
+    "build",
+    async () => await runBuildAction(args, hre),
+  );
+
+async function runBuildAction(
+  args: BuildActionArguments,
+  hre: HardhatRuntimeEnvironment,
+): Promise<BuildActionResult> {
   const buildProfile =
     hre.globalOptions.buildProfile ?? args.defaultBuildProfile;
 
@@ -129,7 +141,7 @@ const buildAction: NewTaskActionFunction<BuildActionArguments> = async (
     quiet: args.quiet,
     solidity: hre.solidity,
   });
-};
+}
 
 /**
  * Runs a solidity build for a scope/unified mode.

@@ -30,9 +30,22 @@ export async function isTelemetryAllowed(
     return false;
   }
 
-  // ATTENTION: only for testing
-  if (process.env.HARDHAT_TEST_TELEMETRY_ENABLED !== undefined) {
-    return process.env.HARDHAT_TEST_TELEMETRY_ENABLED === "true" ? true : false;
+  return await isTelemetryEnabled(telemetryConfigFilePath);
+}
+
+/**
+ * Checks whether the user hasn't opted out of telemetry, either through the
+ * `HARDHAT_DISABLE_TELEMETRY` environment variable or the telemetry config
+ * file, regardless of the environment Hardhat is running in.
+ *
+ * @param telemetryConfigFilePath - The path to the telemetry config file, which should only be provided in tests.
+ * @returns True if the user didn't opt out of telemetry, false otherwise.
+ */
+export async function isTelemetryConsented(
+  telemetryConfigFilePath?: string,
+): Promise<boolean> {
+  if (process.env.HARDHAT_DISABLE_TELEMETRY === "true") {
+    return false;
   }
 
   return await isTelemetryEnabled(telemetryConfigFilePath);
@@ -68,6 +81,11 @@ export function isTelemetryAllowedInEnvironment(): boolean {
 async function isTelemetryEnabled(
   telemetryConfigFilePath?: string,
 ): Promise<boolean> {
+  // ATTENTION: only for testing
+  if (process.env.HARDHAT_TEST_TELEMETRY_ENABLED !== undefined) {
+    return process.env.HARDHAT_TEST_TELEMETRY_ENABLED === "true" ? true : false;
+  }
+
   telemetryConfigFilePath ??= await getTelemetryConfigFilePath();
 
   log(`Looking for telemetry config file at ${telemetryConfigFilePath}`);

@@ -8,7 +8,10 @@ import {
 } from "@nomicfoundation/hardhat-test-utils";
 import { writeJsonFile } from "@nomicfoundation/hardhat-utils/fs";
 
-import { isTelemetryAllowed } from "../../../../src/internal/cli/telemetry/telemetry-permissions.js";
+import {
+  isTelemetryAllowed,
+  isTelemetryConsented,
+} from "../../../../src/internal/cli/telemetry/telemetry-permissions.js";
 
 async function setTelemetryConfigFile(filePath: string, enabled: boolean) {
   await writeJsonFile(filePath, { enabled });
@@ -53,6 +56,32 @@ describe("telemetry-permissions", () => {
 
       const res = await isTelemetryAllowed(configFilePath());
       assert.equal(res, true);
+    });
+  });
+
+  describe("isTelemetryConsented", () => {
+    beforeEach(() => {
+      unsetEnvVar("HARDHAT_DISABLE_TELEMETRY");
+    });
+
+    it("should return true in a non-interactive environment if the user didn't opt out", async () => {
+      const res = await isTelemetryConsented(configFilePath());
+      assert.equal(res, true);
+    });
+
+    it("should return false if the user opted out in the config file", async () => {
+      await setTelemetryConfigFile(configFilePath(), false);
+
+      const res = await isTelemetryConsented(configFilePath());
+      assert.equal(res, false);
+    });
+
+    it("should return false if HARDHAT_DISABLE_TELEMETRY is set", async () => {
+      await setTelemetryConfigFile(configFilePath(), true);
+      setEnvVar("HARDHAT_DISABLE_TELEMETRY", "true");
+
+      const res = await isTelemetryConsented(configFilePath());
+      assert.equal(res, false);
     });
   });
 });

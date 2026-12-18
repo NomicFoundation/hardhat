@@ -34,6 +34,7 @@ import {
   UnknownError,
 } from "../../../builtin-plugins/network-manager/provider-errors.js";
 import { UsingHardhat2PluginError } from "../../../using-hardhat2-plugin-errors.js";
+import { isRunningInsideHardhatMonorepo } from "../../../utils/is-running-inside-hardhat-monorepo.js";
 
 import {
   getHookExecutionFrame,
@@ -45,7 +46,6 @@ import {
   isHookHandlerBoundaryFrame,
   isMochaTestExecutionBoundaryFrame,
   isNodeTestExecutionBoundaryFrame,
-  isRunningInsideHardhatMonorepo,
   isScriptExecutionBoundaryFrame,
   isTaskActionBoundaryFrame,
   isThirdPartyFrame,

@@ -27,6 +27,7 @@ import { resolvePluginList } from "../core/plugins/resolve-plugin-list.js";
 import { warnAboutUnusedLoadedPlugins } from "../core/plugins/unused-plugins-warning.js";
 import { setGlobalHardhatRuntimeEnvironment } from "../global-hre-instance.js";
 import { createHardhatRuntimeEnvironment } from "../hre-initialization.js";
+import { setRootSpanAttribute, span } from "../performance/spans.js";
 
 import { printErrorMessages } from "./error-handling/error-handler.js";
 import { getGlobalHelpString } from "./help/get-global-help-string.js";
@@ -188,7 +189,12 @@ export async function main(
       register();
     }
 
-    const userConfig = await importUserConfig(configPath);
+    const narrowedConfigPath = configPath;
+    const userConfig = await span(
+      "hardhat.boot",
+      "import-config",
+      async () => await importUserConfig(narrowedConfigPath),
+    );
 
     log("User config imported");
 
@@ -196,7 +202,11 @@ export async function main(
       ? userConfig.plugins
       : [];
     const plugins = [...builtinPlugins, ...configPlugins];
-    const resolvedPlugins = await resolvePluginList(projectRoot, plugins);
+    const resolvedPlugins = await span(
+      "hardhat.boot",
+      "resolve-plugins",
+      async () => await resolvePluginList(projectRoot, plugins),
+    );
 
     log("Resolved plugins");
 
@@ -216,15 +226,21 @@ export async function main(
 
     log("Creating Hardhat Runtime Environment");
 
-    const hre = await createHardhatRuntimeEnvironment(
-      userConfig,
-      {
-        ...builtinGlobalOptions,
-        config: configPath,
-        ...userProvidedGlobalOptions,
-      },
-      projectRoot,
-      { resolvedPlugins, globalOptionDefinitions },
+    const narrowedBuiltinGlobalOptions = builtinGlobalOptions;
+    const hre = await span(
+      "hardhat.boot",
+      "create-hre",
+      async () =>
+        await createHardhatRuntimeEnvironment(
+          userConfig,
+          {
+            ...narrowedBuiltinGlobalOptions,
+            config: narrowedConfigPath,
+            ...userProvidedGlobalOptions,
+          },
+          projectRoot,
+          { resolvedPlugins, globalOptionDefinitions },
+        ),
     );
 
     if (options.warnAboutUnusedPlugins) {
@@ -286,8 +302,15 @@ export async function main(
 
     log(`Running task "${task.id.join(" ")}"`);
 
+    const taskDescription = task.id.join(", ");
+    setRootSpanAttribute("hardhat.task", taskDescription);
+
     const [taskResult] = await Promise.all([
-      task.run(taskArguments),
+      span(
+        "hardhat.run",
+        taskDescription,
+        async () => await task.run(taskArguments),
+      ),
       sendTaskAnalytics(task.id, "hardhat"),
     ]);
 

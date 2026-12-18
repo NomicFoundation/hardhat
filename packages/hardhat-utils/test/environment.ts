@@ -76,10 +76,39 @@ describe("environment", () => {
       });
     });
 
-    it("should not detect currently unsupported agents (cursor, gemini-cli, amp)", () => {
-      process.env.CURSOR_AGENT = "1";
+    it("should detect codex via the ENV variable CODEX_SANDBOX", () => {
+      process.env.CODEX_SANDBOX = "seatbelt";
+      assert.deepEqual(detectAgentEnvironment(), {
+        isAgent: true,
+        agents: ["codex"],
+      });
+    });
+
+    for (const [variable, value, agent] of [
+      ["CURSOR_AGENT", "1", "cursor-cli"],
+      ["CURSOR_EXTENSION_HOST_ROLE", "agent-exec", "cursor-cli"],
+      ["GEMINI_CLI", "1", "gemini-cli"],
+      ["COPILOT_CLI", "1", "copilot-cli"],
+      ["COPILOT_AGENT_SESSION_ID", "abc123", "copilot-cli"],
+      ["OPENCODE", "1", "opencode"],
+      ["OPENCODE_CLIENT", "cli", "opencode"],
+      ["AUGMENT_AGENT", "1", "augment-cli"],
+      ["ANTIGRAVITY_AGENT", "1", "antigravity"],
+    ]) {
+      it(`should detect ${agent} via the ENV variable ${variable}`, () => {
+        process.env[variable] = value;
+        assert.deepEqual(detectAgentEnvironment(), {
+          isAgent: true,
+          agents: [agent],
+        });
+      });
+    }
+
+    it("should not detect markers that editors and workspaces set for every shell, or unsupported agents", () => {
       process.env.CURSOR_TRACE_ID = "abc123";
-      process.env.GEMINI_CLI = "1";
+      process.env.CURSOR_EXTENSION_HOST_ROLE = "user";
+      process.env.REPL_ID = "abc123";
+      process.env.COPILOT_MODEL = "gpt-5";
       process.env.AGENT = "amp";
       assert.deepEqual(detectAgentEnvironment(), {
         isAgent: false,
@@ -87,8 +116,32 @@ describe("environment", () => {
       });
     });
 
-    it("should report unknown when only the generic ENV variable AI_AGENT is set", () => {
-      process.env.AI_AGENT = "somethingnew_1-0-0_agent";
+    it("should report the name in the generic ENV variable AI_AGENT when it is the only one set", () => {
+      process.env.AI_AGENT = "something-new_1-0-0_agent";
+      assert.deepEqual(detectAgentEnvironment(), {
+        isAgent: true,
+        agents: ["something-new"],
+      });
+    });
+
+    it("should normalize the value of the generic ENV variable AI_AGENT", () => {
+      process.env.AI_AGENT = ` Custom-Agent${"x".repeat(100)} 2.0`;
+      assert.deepEqual(detectAgentEnvironment(), {
+        isAgent: true,
+        agents: [`custom-agent${"x".repeat(52)}`],
+      });
+    });
+
+    it("should keep no more than a name from the generic ENV variable AI_AGENT", () => {
+      process.env.AI_AGENT = "jane.doe@acme.com";
+      assert.deepEqual(detectAgentEnvironment(), {
+        isAgent: true,
+        agents: ["jane"],
+      });
+    });
+
+    it("should report unknown when nothing is left of the generic ENV variable AI_AGENT once normalized", () => {
+      process.env.AI_AGENT = " !! ";
       assert.deepEqual(detectAgentEnvironment(), {
         isAgent: true,
         agents: ["unknown"],

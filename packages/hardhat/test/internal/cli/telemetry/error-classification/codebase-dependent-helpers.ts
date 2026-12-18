@@ -12,7 +12,6 @@ import {
   isHookHandlerBoundaryFrame,
   isMochaTestExecutionBoundaryFrame,
   isNodeTestExecutionBoundaryFrame,
-  isRunningInsideHardhatMonorepo,
   isScriptExecutionBoundaryFrame,
   isTaskActionBoundaryFrame,
   isThirdPartyFrame,
@@ -352,10 +351,6 @@ export default async function createHandlers() {
   });
 
   describe("unit tests", () => {
-    it("detects whether the tests are running from the Hardhat monorepo", () => {
-      assert.equal(isRunningInsideHardhatMonorepo(), true);
-    });
-
     it("detects the console evaluation boundary frame", () => {
       // This couldn't be integration-tested without the test hanging
       assert.equal(

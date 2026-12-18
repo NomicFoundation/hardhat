@@ -8,16 +8,6 @@
 
 import { type StackFrame, includesAny } from "./helpers.js";
 
-/**
- * Returns true when this package is being executed from the Hardhat monorepo
- * source tree instead of from an installed `node_modules/hardhat` package.
- */
-export function isRunningInsideHardhatMonorepo(): boolean {
-  // If this file is in `/packages/hardhat/`, as opposed to
-  // `node_modules/hardhat/`, then we're running inside the monorepo.
-  return import.meta.url.includes("/packages/hardhat/");
-}
-
 // ---------------------------------------------------------------------------
 // Boundary frame predicates
 //
