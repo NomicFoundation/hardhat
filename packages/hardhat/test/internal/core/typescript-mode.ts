@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
-import { assertThrowsHardhatError } from "@nomicfoundation/hardhat-test-utils";
+import {
+  assertThrowsHardhatError,
+  IS_NODE_TYPESCRIPT_MODE_SUPPORTED,
+  NODE_TYPESCRIPT_MODE_MIN_VERSION,
+} from "@nomicfoundation/hardhat-test-utils";
 
 import {
   assertTypeScriptModeIsSupported,
@@ -250,5 +254,36 @@ describe("assertTypeScriptModeIsSupported", () => {
     setTypeScriptFeature(false);
 
     assertTypeScriptModeIsSupported("node", PACKAGE_JSON_PATH);
+  });
+});
+
+describe("the TypeScript mode constants of hardhat-test-utils", () => {
+  it("should agree with assertTypeScriptModeIsSupported in the current process", () => {
+    assert.equal(
+      NODE_TYPESCRIPT_MODE_MIN_VERSION,
+      getMinNodeVersionForNodeTypeScriptMode(process.versions.node),
+    );
+
+    if (IS_NODE_TYPESCRIPT_MODE_SUPPORTED) {
+      assertTypeScriptModeIsSupported("node", PACKAGE_JSON_PATH);
+    } else if (NODE_TYPESCRIPT_MODE_MIN_VERSION !== undefined) {
+      assertThrowsHardhatError(
+        () => assertTypeScriptModeIsSupported("node", PACKAGE_JSON_PATH),
+        HardhatError.ERRORS.CORE.GENERAL
+          .NODE_TYPESCRIPT_MODE_UNSUPPORTED_NODE_VERSION,
+        {
+          packageJsonPath: PACKAGE_JSON_PATH,
+          nodeVersion: process.versions.node,
+          minimumVersion: NODE_TYPESCRIPT_MODE_MIN_VERSION,
+        },
+      );
+    } else {
+      assertThrowsHardhatError(
+        () => assertTypeScriptModeIsSupported("node", PACKAGE_JSON_PATH),
+        HardhatError.ERRORS.CORE.GENERAL
+          .NODE_TYPESCRIPT_MODE_TYPE_STRIPPING_DISABLED,
+        { packageJsonPath: PACKAGE_JSON_PATH },
+      );
+    }
   });
 });

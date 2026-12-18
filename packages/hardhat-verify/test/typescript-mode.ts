@@ -5,6 +5,7 @@ import { before, describe, it } from "node:test";
 
 import {
   createTmpDir,
+  IS_NODE_TYPESCRIPT_MODE_SUPPORTED,
   NO_TSX_HOOK_URL,
 } from "@nomicfoundation/hardhat-test-utils";
 import {
@@ -118,24 +119,28 @@ export default values;
   );
 }
 
-describe(`"node" TypeScript mode`, () => {
-  const project = createTmpDir("hardhat-verify-typescript-node", "describe");
+describe(
+  `"node" TypeScript mode`,
+  { skip: !IS_NODE_TYPESCRIPT_MODE_SUPPORTED },
+  () => {
+    const project = createTmpDir("hardhat-verify-typescript-node", "describe");
 
-  before(async () => {
-    await writeProject(project.path);
-  });
+    before(async () => {
+      await writeProject(project.path);
+    });
 
-  it("should suggest the .ts extension for a .js import in the constructor arguments module", async () => {
-    const { exitCode, output } = await runHardhat(project.path, [
-      "verify",
-      "etherscan",
-      "--constructor-args-path",
-      "constructor-args.ts",
-      "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    ]);
+    it("should suggest the .ts extension for a .js import in the constructor arguments module", async () => {
+      const { exitCode, output } = await runHardhat(project.path, [
+        "verify",
+        "etherscan",
+        "--constructor-args-path",
+        "constructor-args.ts",
+        "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      ]);
 
-    assert.notEqual(exitCode, 0, output);
-    assert.match(output, /HHE35/);
-    assert.ok(output.includes(path.join(project.path, "values.ts")), output);
-  });
-});
+      assert.notEqual(exitCode, 0, output);
+      assert.match(output, /HHE35/);
+      assert.ok(output.includes(path.join(project.path, "values.ts")), output);
+    });
+  },
+);

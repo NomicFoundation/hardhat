@@ -22,6 +22,7 @@ import {
   assertThrowsHardhatError,
   assertRejectsWithHardhatError,
   createEnvChanges,
+  IS_NODE_TYPESCRIPT_MODE_SUPPORTED,
   useFixtureProject,
 } from "@nomicfoundation/hardhat-test-utils";
 import { isCi } from "@nomicfoundation/hardhat-utils/ci";
@@ -206,10 +207,10 @@ describe("main", function () {
         await remove(RESULT_FILE_PATH);
       });
 
-      describe("in a project with the node TypeScript mode", function () {
-        useFixtureProject("typescript-mode/node");
+      describe("in a project that doesn't set the TypeScript mode", function () {
+        useFixtureProject("typescript-mode/default");
 
-        it("should send the TypeScript mode", async function () {
+        it("should send the tsx TypeScript mode", async function () {
           await runMain("npx hardhat clean");
 
           await checkIfSubprocessWasExecuted(RESULT_FILE_PATH);
@@ -221,9 +222,32 @@ describe("main", function () {
             "typescriptMode" in result.events[0].params,
             "params should have a typescriptMode field",
           );
-          assert.equal(result.events[0].params.typescriptMode, "node");
+          assert.equal(result.events[0].params.typescriptMode, "tsx");
         });
       });
+
+      describe(
+        "in a project with the node TypeScript mode",
+        { skip: !IS_NODE_TYPESCRIPT_MODE_SUPPORTED },
+        function () {
+          useFixtureProject("typescript-mode/node");
+
+          it("should send the TypeScript mode", async function () {
+            await runMain("npx hardhat clean");
+
+            await checkIfSubprocessWasExecuted(RESULT_FILE_PATH);
+
+            const result: Payload = await readJsonFile(RESULT_FILE_PATH);
+
+            assert.equal(result.events[0].name, "task");
+            assert(
+              "typescriptMode" in result.events[0].params,
+              "params should have a typescriptMode field",
+            );
+            assert.equal(result.events[0].params.typescriptMode, "node");
+          });
+        },
+      );
     });
 
     describe("different configuration file path", function () {

@@ -9,6 +9,8 @@ import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import {
   assertRejectsWithHardhatError,
   createTestEnvManager,
+  IS_NODE_TYPESCRIPT_MODE_SUPPORTED,
+  NODE_TYPESCRIPT_MODE_MIN_VERSION,
   useFixtureProject,
 } from "@nomicfoundation/hardhat-test-utils";
 import { getRealPath } from "@nomicfoundation/hardhat-utils/fs";
@@ -106,13 +108,44 @@ describe("HRE initialization", () => {
           assert.equal(hre.config.typescript, "tsx");
         });
 
-        it("should prefer the one in the unsafe options", async () => {
-          const hre = await createHardhatRuntimeEnvironment({}, {}, undefined, {
-            typescript: "node",
-          });
+        it(
+          "should prefer the one in the unsafe options",
+          { skip: !IS_NODE_TYPESCRIPT_MODE_SUPPORTED },
+          async () => {
+            const hre = await createHardhatRuntimeEnvironment(
+              {},
+              {},
+              undefined,
+              { typescript: "node" },
+            );
 
-          assert.equal(hre.config.typescript, "node");
-        });
+            assert.equal(hre.config.typescript, "node");
+          },
+        );
+
+        it(
+          "should throw if the one in the unsafe options isn't supported by the Node.js version",
+          { skip: NODE_TYPESCRIPT_MODE_MIN_VERSION === undefined },
+          async () => {
+            assert.ok(
+              NODE_TYPESCRIPT_MODE_MIN_VERSION !== undefined,
+              "Unreachable",
+            );
+
+            await assertRejectsWithHardhatError(
+              createHardhatRuntimeEnvironment({}, {}, undefined, {
+                typescript: "node",
+              }),
+              HardhatError.ERRORS.CORE.GENERAL
+                .NODE_TYPESCRIPT_MODE_UNSUPPORTED_NODE_VERSION,
+              {
+                packageJsonPath: path.join(process.cwd(), "package.json"),
+                nodeVersion: process.versions.node,
+                minimumVersion: NODE_TYPESCRIPT_MODE_MIN_VERSION,
+              },
+            );
+          },
+        );
 
         it("shouldn't let plugins override it", async () => {
           const overridingPlugin: HardhatPlugin = {
@@ -145,11 +178,37 @@ describe("HRE initialization", () => {
       describe("the package.json sets it", () => {
         useFixtureProject("typescript-mode/node");
 
-        it("should read it from the package.json", async () => {
-          const hre = await createHardhatRuntimeEnvironment({});
+        it(
+          "should read it from the package.json",
+          { skip: !IS_NODE_TYPESCRIPT_MODE_SUPPORTED },
+          async () => {
+            const hre = await createHardhatRuntimeEnvironment({});
 
-          assert.equal(hre.config.typescript, "node");
-        });
+            assert.equal(hre.config.typescript, "node");
+          },
+        );
+
+        it(
+          "should throw if the Node.js version doesn't support it",
+          { skip: NODE_TYPESCRIPT_MODE_MIN_VERSION === undefined },
+          async () => {
+            assert.ok(
+              NODE_TYPESCRIPT_MODE_MIN_VERSION !== undefined,
+              "Unreachable",
+            );
+
+            await assertRejectsWithHardhatError(
+              createHardhatRuntimeEnvironment({}),
+              HardhatError.ERRORS.CORE.GENERAL
+                .NODE_TYPESCRIPT_MODE_UNSUPPORTED_NODE_VERSION,
+              {
+                packageJsonPath: path.join(process.cwd(), "package.json"),
+                nodeVersion: process.versions.node,
+                minimumVersion: NODE_TYPESCRIPT_MODE_MIN_VERSION,
+              },
+            );
+          },
+        );
       });
 
       describe("the package.json sets an invalid one", () => {
