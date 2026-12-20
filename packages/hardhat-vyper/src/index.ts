@@ -6,6 +6,7 @@ import type { ResolvedFile } from "./resolver";
 
 import * as os from "os";
 import fsExtra from "fs-extra";
+import path from "path";
 import semver from "semver";
 
 import { getFullyQualifiedName } from "hardhat/utils/contract-names";
@@ -23,10 +24,7 @@ import {
   TASK_COMPILE_VYPER_LOG_DOWNLOAD_COMPILER_END,
   TASK_COMPILE_VYPER_LOG_COMPILATION_RESULT,
 } from "./task-names";
-import {
-  DEFAULT_VYPER_VERSION,
-  OUTPUT_BREAKABLE_VYPER_VERSION,
-} from "./constants";
+import { DEFAULT_VYPER_VERSION } from "./constants";
 import { Compiler } from "./compiler";
 import { CompilerDownloader } from "./downloader";
 import {
@@ -347,28 +345,29 @@ ${list}`
           }
         );
 
-        const { localPathToSourceName } =
-          await import("hardhat/utils/source-names");
+        const outputsByPath = new Map<
+          string,
+          (typeof contracts)[keyof typeof contracts]
+        >();
 
-        for (const [contractSourceIdentifier, output] of Object.entries(
-          contracts
-        )) {
-          const sourceName = semver.gte(
-            vyperVersion,
-            OUTPUT_BREAKABLE_VYPER_VERSION
-          )
-            ? await localPathToSourceName(
-                config.paths.root,
-                contractSourceIdentifier
-              )
-            : contractSourceIdentifier;
-          const artifact = getArtifactFromVyperOutput(sourceName, output);
-          await artifacts.saveArtifactAndDebugFile(artifact);
-          const file = files.find((f) => f.sourceName === sourceName);
+        for (const [identifier, output] of Object.entries(contracts)) {
+          const absolutePath = path.resolve(config.paths.root, identifier);
+          const realPath = await fsExtra.realpath(absolutePath);
+
+          outputsByPath.set(realPath, output);
+        }
+
+        for (const file of files) {
+          const realPath = await fsExtra.realpath(file.absolutePath);
+          const output = outputsByPath.get(realPath);
+
           assertPluginInvariant(
-            file !== undefined,
-            "File should always be found"
+            output !== undefined,
+            "Compiler output should always be found"
           );
+
+          const artifact = getArtifactFromVyperOutput(file.sourceName, output);
+          await artifacts.saveArtifactAndDebugFile(artifact);
 
           vyperFilesCache.addFile(file.absolutePath, {
             lastModificationDate: file.lastModificationDate.valueOf(),
