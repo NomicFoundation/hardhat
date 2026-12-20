@@ -31,6 +31,33 @@ describe("Vyper plugin", function () {
 
       assertFileExists(path.join("artifacts", "contracts", "A.vy", "A.json"));
     });
+
+    it("should compile a symbolic link to a Vyper contract", async function () {
+      const target = path.resolve("Shared.vy");
+      const link = path.join("contracts", "Linked.vy");
+
+      fs.copyFileSync(
+        path.join("contracts", "A.vy"),
+        target,
+        fs.constants.COPYFILE_EXCL
+      );
+
+      try {
+        fs.symlinkSync(target, link, "file");
+
+        try {
+          await this.env.run(TASK_COMPILE);
+
+          assertFileExists(
+            path.join("artifacts", "contracts", "Linked.vy", "Linked.json")
+          );
+        } finally {
+          fs.unlinkSync(link);
+        }
+      } finally {
+        fs.unlinkSync(target);
+      }
+    });
   });
 
   describe("project with two files with different compiler versions", function () {
