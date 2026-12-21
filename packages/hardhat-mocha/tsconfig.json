@@ -19,5 +19,10 @@
     {
       "path": "../hardhat-utils"
     }
+  ],
+  "exclude": [
+    "${configDir}/dist",
+    "${configDir}/node_modules",
+    "${configDir}/test/fixture-projects/typescript-mode-*"
   ]
 }

@@ -167,6 +167,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.filter.outputs.changes }}
+      typescript_mode_include: ${{ steps.typescript-mode-include.outputs.include }}
       should_bundle: ${{ contains(steps.filter.outputs.hardhat_files, '.github/workflows/ci.yml') || contains(steps.filter.outputs.hardhat_files, 'pnpm-lock.yaml') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -199,6 +200,25 @@ jobs:
         with:
           list-files: json
           filters: ${{ steps.generate.outputs.filters }}
+      # The packages whose tests run the "node" TypeScript mode also run on the
+      # first Node.js 22 version that supports it, on the same OSes as the ci
+      # job, as its other Node.js versions either don't support it or only run
+      # on Ubuntu
+      - id: typescript-mode-include
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+        run: |
+          echo "include=$(jq -c '
+            [
+              .[]
+              | select(IN("hardhat", "hardhat-mocha", "hardhat-typechain", "hardhat-verify"))
+              | {
+                  package: .,
+                  os: ("ubuntu-latest", "ubuntu-24.04-arm", "macos-latest", "windows-latest"),
+                  node: "22.18.0"
+                }
+            ]
+          ' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
 
   bundle:
     # Depending on list-packages only to check whether pnpm-lock.yaml has changed
@@ -353,6 +373,9 @@ jobs:
         package: ${{ fromJson(needs.list-packages.outputs.packages) }}
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
         node: [22.13.0, 24.0.0, 26.0.0]
+        # These are new combinations, as they use a Node.js version that isn't
+        # in the matrix
+        include: ${{ fromJson(needs.list-packages.outputs.typescript_mode_include) }}
         exclude:
           - package: hardhat-node-test-reporter
           - os: ubuntu-24.04-arm

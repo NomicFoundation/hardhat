@@ -7,8 +7,18 @@ import fsPromises from "node:fs/promises";
 import path from "node:path";
 import { after, before, describe, it, mock } from "node:test";
 
-import { NO_TSX_HOOK_URL } from "@nomicfoundation/hardhat-test-utils";
-import { exists, remove } from "@nomicfoundation/hardhat-utils/fs";
+import {
+  IS_NODE_TYPESCRIPT_MODE_SUPPORTED,
+  NO_TSX_HOOK_URL,
+  NODE_TYPESCRIPT_MODE_MIN_VERSION,
+} from "@nomicfoundation/hardhat-test-utils";
+import {
+  copy,
+  exists,
+  mkdir,
+  remove,
+  writeJsonFile,
+} from "@nomicfoundation/hardhat-utils/fs";
 
 import { getTemplates } from "../../../../src/internal/cli/init/template.js";
 import { getTypeScriptMode } from "../../../../src/internal/core/typescript-mode.js";
@@ -22,6 +32,13 @@ const NO_TSX_ENV: NodeJS.ProcessEnv = {
   ...process.env,
   NODE_OPTIONS: `--import ${NO_TSX_HOOK_URL}`,
 };
+
+/**
+ * Where the "tsx" mode tests copy each template, relative to it. It's in the
+ * template's `cache`, so that the copy resolves the template's dependencies,
+ * and so that `getTemplates` ignores it.
+ */
+const TSX_MODE_COPY_PATH = path.join("cache", "tsx-mode");
 
 describe("getTemplates", () => {
   it("should return a non-empty array of templates", async () => {
@@ -158,54 +175,30 @@ describe("getTemplates", () => {
 });
 
 describe("template contents", async () => {
-  async function useTemplateHardhatProject(
+  /** Runs a Hardhat command in the template, and asserts that it succeeds. */
+  function runHardhat(
     template: Template,
-  ): Promise<() => Promise<void>> {
-    const previousCwd = process.cwd();
-    process.chdir(template.path);
+    args: string,
+    env: NodeJS.ProcessEnv,
+  ): void {
+    const result = spawnSync(`pnpm hardhat ${args}`, {
+      cwd: template.path,
+      stdio: "inherit",
+      shell: true,
+      env,
+    });
 
-    async function cleanup() {
-      process.chdir(previousCwd);
-
-      // Remove all the files that `hardhat compile` may have created
-      const toRemove = ["artifacts", "cache", "types"];
-      for (const file of toRemove) {
-        const filePath = path.join(template.path, file);
-        if (await exists(filePath)) {
-          await remove(filePath);
-        }
-      }
-    }
-
-    try {
-      const resultHardhatBuild = spawnSync("pnpm hardhat compile", {
-        stdio: "inherit",
-        shell: true,
-        env: NO_TSX_ENV,
-      });
-
-      assert.equal(
-        resultHardhatBuild.status,
-        0,
-        `Template ${template.name}: hardhat compile failed`,
-      );
-    } catch (error) {
-      await cleanup();
-      throw error;
-    }
-
-    return cleanup;
+    assert.equal(
+      result.status,
+      0,
+      `Template ${template.name}: hardhat ${args} failed`,
+    );
   }
 
   const templates = await getTemplates();
 
   for (const template of templates) {
-    describe(`template ${template.name}`, async () => {
-      let cleanup: () => Promise<void> | undefined;
-      before(async () => {
-        cleanup = await useTemplateHardhatProject(template);
-      });
-
+    describe(`template ${template.name}`, () => {
       it(`should use the "node" TypeScript mode`, async () => {
         assert.equal(
           getTypeScriptMode(
@@ -216,43 +209,110 @@ describe("template contents", async () => {
         );
       });
 
-      it("should compile with tsc", async () => {
-        // We run tsc --noEmit in the template
-        const resultTscBuild = spawnSync("pnpm tsc --noEmit", {
-          stdio: "inherit",
-          shell: true,
+      describe(
+        `in the "node" mode`,
+        { skip: !IS_NODE_TYPESCRIPT_MODE_SUPPORTED },
+        () => {
+          before(() => {
+            runHardhat(template, "compile", NO_TSX_ENV);
+          });
+
+          after(async () => {
+            // Remove all the files that `hardhat compile` may have created
+            for (const dir of ["artifacts", "cache", "types"]) {
+              await remove(path.join(template.path, dir));
+            }
+          });
+
+          it("should compile with tsc", async () => {
+            const resultTscBuild = spawnSync("pnpm tsc --noEmit", {
+              cwd: template.path,
+              stdio: "inherit",
+              shell: true,
+            });
+
+            assert.equal(
+              resultTscBuild.status,
+              0,
+              `Template ${template.name}: tsc --noEmit failed`,
+            );
+          });
+
+          it("should pass the hardhat tests", async () => {
+            runHardhat(template, "test", {
+              ...NO_TSX_ENV,
+              // We override the NODE_TEST_CONTEXT environment variable to
+              // ensure that `node:test` runs in the subprocess, otherwise it
+              // will be disabled automatically
+              NODE_TEST_CONTEXT: undefined,
+            });
+          });
+        },
+      );
+
+      // These run on a copy of the template that sets the "tsx" mode, as
+      // other test files read the template in parallel. That's also what
+      // `--init` creates in a project that already sets the "tsx" mode.
+      describe(`in the "tsx" mode`, () => {
+        const copyPath = path.join(template.path, TSX_MODE_COPY_PATH);
+        const configArg = `--config ${path.join(TSX_MODE_COPY_PATH, "hardhat.config.ts")}`;
+
+        before(async () => {
+          for (const file of template.files) {
+            await mkdir(path.dirname(path.join(copyPath, file)));
+            await copy(
+              path.join(template.path, file),
+              path.join(copyPath, file),
+            );
+          }
+
+          await writeJsonFile(path.join(copyPath, "package.json"), {
+            ...template.packageJson,
+            hardhat: { typescript: "tsx" },
+          });
+
+          runHardhat(template, `${configArg} compile`, process.env);
         });
 
-        assert.equal(
-          resultTscBuild.status,
-          0,
-          `Template ${template.name}: tsc --noEmit failed`,
-        );
-      });
+        after(async () => {
+          await remove(copyPath);
+        });
 
-      it("should pass the hardhat tests", async () => {
-        const hardhatTest = spawnSync("pnpm hardhat test", {
-          stdio: "inherit",
-          shell: true,
-          env: {
-            ...NO_TSX_ENV,
-            // We override the NODE_TEST_CONTEXT environment variable to
-            // ensure that `node:test` runs in the subprocess, otherwise it
-            // will be disabled automatically
+        it("should pass the hardhat tests", async () => {
+          runHardhat(template, `${configArg} test`, {
+            ...process.env,
             NODE_TEST_CONTEXT: undefined,
-          },
+          });
         });
-
-        assert.equal(
-          hardhatTest.status,
-          0,
-          `Template ${template.name}: hardhat test failed`,
-        );
       });
 
-      after(async () => {
-        await cleanup?.();
-      });
+      describe(
+        `on a Node.js version that doesn't support the "node" mode`,
+        { skip: NODE_TYPESCRIPT_MODE_MIN_VERSION === undefined },
+        () => {
+          it("should ask to upgrade Node.js", async () => {
+            assert.ok(
+              NODE_TYPESCRIPT_MODE_MIN_VERSION !== undefined,
+              "Unreachable",
+            );
+
+            const result = spawnSync("pnpm hardhat compile", {
+              cwd: template.path,
+              shell: true,
+              encoding: "utf8",
+            });
+
+            const output = `${result.stdout}${result.stderr}`;
+
+            assert.notEqual(result.status, 0, output);
+            assert.match(output, /HHE36/);
+            assert.ok(
+              output.includes(NODE_TYPESCRIPT_MODE_MIN_VERSION),
+              output,
+            );
+          });
+        },
+      );
     });
   }
 });

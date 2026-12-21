@@ -143,7 +143,7 @@ For plain TypeScript assertions (equality, arrays, types), use `node:assert/stri
 
 ## The `"node"` TypeScript mode
 
-If `package.json` sets `"hardhat": { "typescript": "node" }`, Hardhat runs the project's TypeScript with Node.js's type stripping, instead of `tsx`. Node.js only removes the types, so:
+If `package.json` sets `"hardhat": { "typescript": "node" }`, Hardhat runs the project's TypeScript with Node.js's type stripping, instead of `tsx`. This needs Node.js 22.18.0 or later, or 24.3.0 or later. Node.js only removes the types, so:
 
 - Use the `.ts` extension in relative imports, e.g. `import { deployCounter } from "./helpers.ts";`.
 - Mark imports and re-exports of types with `type`, e.g. `import type { HardhatUserConfig } from "hardhat/config";`.

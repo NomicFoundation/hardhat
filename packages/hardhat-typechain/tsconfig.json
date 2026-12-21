@@ -31,6 +31,9 @@
     // The exclusion rules above come from the extended script. They need to be repeated here because
     // the "exclude" property is overwritten and cannot be extended.
     "${configDir}/test/fixture-projects/*/types",
-    "${configDir}/test/fixture-projects/*/custom-types"
+    "${configDir}/test/fixture-projects/*/custom-types",
+    // These run without tsx, so they import TypeScript files with the ".ts"
+    // extension, and import the built plugin
+    "${configDir}/test/fixture-projects/typescript-mode-*"
   ]
 }

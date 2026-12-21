@@ -28,6 +28,8 @@ import type { UserInterruptionManager } from "../../types/user-interruptions.js"
 import type { CoverageManager } from "../builtin-plugins/coverage/types.js";
 import type { GasAnalyticsManager } from "../builtin-plugins/gas-analytics/types.js";
 
+import path from "node:path";
+
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { findClosestPackageRoot } from "@nomicfoundation/hardhat-utils/package";
 import { resolveFromRoot } from "@nomicfoundation/hardhat-utils/path";
@@ -44,7 +46,10 @@ import { HookManagerImplementation } from "./hook-manager.js";
 import { LazyUserInterruptionManager } from "./lazy-user-interruptions.js";
 import { resolvePluginList } from "./plugins/resolve-plugin-list.js";
 import { TaskManagerImplementation } from "./tasks/task-manager.js";
-import { readTypeScriptMode } from "./typescript-mode.js";
+import {
+  assertTypeScriptModeIsSupported,
+  readTypeScriptMode,
+} from "./typescript-mode.js";
 
 export class HardhatRuntimeEnvironmentImplementation implements HardhatRuntimeEnvironment {
   // NOTE: This is a small architectural violation, as these shouldn't be needed
@@ -77,6 +82,11 @@ export class HardhatRuntimeEnvironmentImplementation implements HardhatRuntimeEn
     const typescriptMode =
       unsafeOptions?.typescript ??
       (await readTypeScriptMode(resolvedProjectRoot));
+
+    assertTypeScriptModeIsSupported(
+      typescriptMode,
+      path.join(resolvedProjectRoot, "package.json"),
+    );
 
     const [hardhatVersion, edrVersion] = await Promise.all([
       getHardhatVersion(),

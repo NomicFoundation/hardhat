@@ -26,7 +26,10 @@ import { buildGlobalOptionDefinitions } from "../core/global-options.js";
 import { resolveProjectRoot } from "../core/hre.js";
 import { resolvePluginList } from "../core/plugins/resolve-plugin-list.js";
 import { warnAboutUnusedLoadedPlugins } from "../core/plugins/unused-plugins-warning.js";
-import { getTypeScriptMode } from "../core/typescript-mode.js";
+import {
+  assertTypeScriptModeIsSupported,
+  getTypeScriptMode,
+} from "../core/typescript-mode.js";
 import { setGlobalHardhatRuntimeEnvironment } from "../global-hre-instance.js";
 import { createHardhatRuntimeEnvironment } from "../hre-initialization.js";
 
@@ -183,10 +186,10 @@ export async function main(
       return;
     }
 
-    const typescriptMode = getTypeScriptMode(
-      packageJson,
-      path.join(projectRoot, "package.json"),
-    );
+    const packageJsonPath = path.join(projectRoot, "package.json");
+    const typescriptMode = getTypeScriptMode(packageJson, packageJsonPath);
+
+    assertTypeScriptModeIsSupported(typescriptMode, packageJsonPath);
 
     if (typescriptMode === "tsx" && options.registerTsx === true) {
       // tsx is imported dynamically because the "node" mode must never load it
