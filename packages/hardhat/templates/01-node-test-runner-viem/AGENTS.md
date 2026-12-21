@@ -16,7 +16,7 @@ When writing or modifying tests, configuring `hardhat.config.ts`, or interacting
 
 ## TypeScript
 
-Hardhat runs this project's TypeScript with Node.js's type stripping, as `package.json` sets `"hardhat": { "typescript": "node" }`. Node.js only removes the types, so:
+Hardhat runs this project's TypeScript with Node.js's type stripping, as `package.json` sets `"hardhat": { "typescript": "node" }`. This needs Node.js 22.18.0 or later, or 24.3.0 or later. Node.js only removes the types, so:
 
 - Use the `.ts` extension in relative imports, e.g. `import { deployCounter } from "./helpers.ts";`.
 - Mark imports and re-exports of types with `type`, e.g. `import type { HardhatUserConfig } from "hardhat/config";`.
