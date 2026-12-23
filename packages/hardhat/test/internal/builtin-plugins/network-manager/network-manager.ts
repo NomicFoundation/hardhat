@@ -238,7 +238,8 @@ describe("NetworkManagerImplementation", () => {
     it(`should send "${UNREQUESTED_CHAIN_TYPE}" when no chain type is requested`, async () => {
       await networkManager.create();
 
-      await assertNetworkAnalyticsSent(UNREQUESTED_CHAIN_TYPE);
+      // The literal pins the value that the analytics dashboards key on.
+      await assertNetworkAnalyticsSent("undefined");
     });
 
     it("should send the chain type passed as a parameter", async () => {
