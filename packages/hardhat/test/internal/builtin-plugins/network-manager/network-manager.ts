@@ -13,6 +13,7 @@ import type {
 import type { ConfigHooks, NetworkHooks } from "../../../../src/types/hooks.js";
 import type { HardhatRuntimeEnvironment } from "../../../../src/types/hre.js";
 import type {
+  ChainType,
   GenericChainType,
   NetworkConnection,
   NetworkManager,
@@ -53,6 +54,7 @@ import {
 } from "../../../../src/internal/builtin-plugins/network-manager/edr/types/hardfork.js";
 import { NetworkManagerImplementation } from "../../../../src/internal/builtin-plugins/network-manager/network-manager.js";
 import { validateNetworkUserConfig } from "../../../../src/internal/builtin-plugins/network-manager/type-validation.js";
+import { UNREQUESTED_CHAIN_TYPE } from "../../../../src/internal/cli/telemetry/analytics/analytics.js";
 import {
   GENERIC_CHAIN_TYPE,
   L1_CHAIN_TYPE,
@@ -195,43 +197,106 @@ describe("NetworkManagerImplementation", () => {
       await remove(RESULT_FILE_PATH);
     });
 
-    it("should send network analytics only once per chain type", async () => {
-      await networkManager.create();
-
+    async function assertNetworkAnalyticsSent(
+      expectedChainType: string,
+    ): Promise<void> {
       await checkIfSubprocessWasExecuted(RESULT_FILE_PATH);
 
-      let result: Payload = await readJsonFile(RESULT_FILE_PATH);
+      const result: Payload = await readJsonFile(RESULT_FILE_PATH);
 
       assert.equal(result.events[0].name, "network");
       assert(
         "chainType" in result.events[0].params,
         "params should have a chainType field",
       );
-      assert.equal(result.events[0].params.chainType, GENERIC_CHAIN_TYPE);
+      assert.equal(result.events[0].params.chainType, expectedChainType);
 
       await remove(RESULT_FILE_PATH);
+    }
 
-      // A second connection with the same chain type shouldn't send analytics
-      // again. No subprocess is spawned in that case, so after a short wait
-      // the result file should still be missing.
-      await networkManager.create();
+    async function assertNoNetworkAnalyticsSent(): Promise<void> {
+      // No subprocess is spawned when analytics are skipped, so after a short
+      // wait the result file should still be missing.
       await sleep(0.5);
 
       assert.equal(await exists(RESULT_FILE_PATH), false);
+    }
 
-      // A connection with a new chain type should send analytics again
+    async function createNetworkManagerWithDefaultChainType(
+      defaultChainType: ChainType,
+    ): Promise<NetworkManager> {
+      const hreWithDefaultChainType = await createHardhatRuntimeEnvironment({
+        /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+        -- Type assertion needed because changing defaultChainType requires module
+        augmentation, which can't be done in test files */
+        defaultChainType: defaultChainType as any,
+      });
+
+      return hreWithDefaultChainType.network;
+    }
+
+    it(`should send "${UNREQUESTED_CHAIN_TYPE}" when no chain type is requested`, async () => {
+      await networkManager.create();
+
+      // The literal pins the value that the analytics dashboards key on.
+      await assertNetworkAnalyticsSent("undefined");
+    });
+
+    it("should send the chain type passed as a parameter", async () => {
+      await networkManager.create({ chainType: L1_CHAIN_TYPE });
+
+      await assertNetworkAnalyticsSent(L1_CHAIN_TYPE);
+    });
+
+    it("should send the chain type of the network config", async () => {
       await networkManager.create({ network: "myNetwork" });
 
-      await checkIfSubprocessWasExecuted(RESULT_FILE_PATH);
+      await assertNetworkAnalyticsSent(OPTIMISM_CHAIN_TYPE);
+    });
 
-      result = await readJsonFile(RESULT_FILE_PATH);
+    it("should send the default chain type of the user config", async () => {
+      const networkManagerWithDefaultChainType =
+        await createNetworkManagerWithDefaultChainType(L1_CHAIN_TYPE);
 
-      assert.equal(result.events[0].name, "network");
-      assert(
-        "chainType" in result.events[0].params,
-        "params should have a chainType field",
-      );
-      assert.equal(result.events[0].params.chainType, OPTIMISM_CHAIN_TYPE);
+      await networkManagerWithDefaultChainType.create("localhost");
+
+      await assertNetworkAnalyticsSent(L1_CHAIN_TYPE);
+    });
+
+    it("should send the generic chain type when the user config sets it as the default", async () => {
+      const networkManagerWithDefaultChainType =
+        await createNetworkManagerWithDefaultChainType(GENERIC_CHAIN_TYPE);
+
+      await networkManagerWithDefaultChainType.create("localhost");
+
+      await assertNetworkAnalyticsSent(GENERIC_CHAIN_TYPE);
+    });
+
+    it(`should send "${UNREQUESTED_CHAIN_TYPE}" from getOrCreate when no chain type is requested`, async () => {
+      await networkManager.getOrCreate();
+
+      await assertNetworkAnalyticsSent(UNREQUESTED_CHAIN_TYPE);
+    });
+
+    it("should send the chain type passed as a parameter to getOrCreate", async () => {
+      await networkManager.getOrCreate({ chainType: L1_CHAIN_TYPE });
+
+      await assertNetworkAnalyticsSent(L1_CHAIN_TYPE);
+    });
+
+    it("should send network analytics only once per reported chain type", async () => {
+      await networkManager.create();
+      await assertNetworkAnalyticsSent(UNREQUESTED_CHAIN_TYPE);
+
+      await networkManager.create();
+      await assertNoNetworkAnalyticsSent();
+
+      // Also resolves to generic, but counts as a requested chain type
+      await networkManager.create({ chainType: GENERIC_CHAIN_TYPE });
+      await assertNetworkAnalyticsSent(GENERIC_CHAIN_TYPE);
+
+      await networkManager.create({ chainType: GENERIC_CHAIN_TYPE });
+      await assertNoNetworkAnalyticsSent();
     });
   });
 

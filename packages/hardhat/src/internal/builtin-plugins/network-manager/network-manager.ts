@@ -32,7 +32,10 @@ import { exists, readBinaryFile } from "@nomicfoundation/hardhat-utils/fs";
 import { deepMerge } from "@nomicfoundation/hardhat-utils/lang";
 import { AsyncMutex } from "@nomicfoundation/hardhat-utils/synchronization";
 
-import { sendNetworkAnalytics } from "../../cli/telemetry/analytics/analytics.js";
+import {
+  sendNetworkAnalytics,
+  UNREQUESTED_CHAIN_TYPE,
+} from "../../cli/telemetry/analytics/analytics.js";
 import { resolveUserConfigToHardhatConfig } from "../../core/hre.js";
 import { isSupportedChainType } from "../../edr/chain-type.js";
 import { JsonRpcServerImplementation } from "../node/json-rpc/server.js";
@@ -53,6 +56,7 @@ export type JsonRpcRequestWrapperFunction = (
 export class NetworkManagerImplementation implements NetworkManager {
   readonly #defaultNetwork: string;
   readonly #defaultChainType: DefaultChainType;
+  readonly #isDefaultChainTypeConfigured: boolean;
   readonly #networkConfigs: Readonly<Record<string, Readonly<NetworkConfig>>>;
   readonly #hookManager: Readonly<HookManager>;
   readonly #artifactsManager: Readonly<ArtifactManager>;
@@ -90,6 +94,8 @@ export class NetworkManagerImplementation implements NetworkManager {
   ) {
     this.#defaultNetwork = defaultNetwork;
     this.#defaultChainType = defaultChainType;
+    this.#isDefaultChainTypeConfigured =
+      userConfig.defaultChainType !== undefined;
     this.#networkConfigs = networkConfigs;
     this.#hookManager = hookManager;
     this.#artifactsManager = artifactsManager;
@@ -126,13 +132,6 @@ export class NetworkManagerImplementation implements NetworkManager {
           override,
         ),
     );
-
-    if (!this.#chainTypesWithSentAnalytics.has(networkConnection.chainType)) {
-      this.#chainTypesWithSentAnalytics.add(networkConnection.chainType);
-      // Fire-and-forget: analytics must never delay or break connection
-      // creation
-      void sendNetworkAnalytics(networkConnection.chainType).catch(() => {});
-    }
 
     /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     -- Cast to NetworkConnection<ChainTypeT> because we know it's valid */
@@ -199,7 +198,7 @@ export class NetworkManagerImplementation implements NetworkManager {
 
       const connection = await this.create({
         network: resolvedNetworkName,
-        chainType: resolvedChainType,
+        chainType,
       });
 
       let networkCache = this.#getOrCreateCache.get(resolvedNetworkName);
@@ -250,7 +249,7 @@ export class NetworkManagerImplementation implements NetworkManager {
     chainType?: ChainTypeT,
     networkConfigOverride?: NetworkConfigOverride,
   ): Promise<NetworkConnection<ChainTypeT>> {
-    const { resolvedNetworkName, resolvedChainType } =
+    const { resolvedNetworkName, resolvedChainType, isChainTypeRequested } =
       this.#resolveNetworkAndChainType(networkName, chainType);
 
     const resolvedNetworkConfig = await this.#resolveNetworkConfig(
@@ -397,7 +396,7 @@ export class NetworkManagerImplementation implements NetworkManager {
       });
     };
 
-    return await NetworkConnectionImplementation.create(
+    const createdConnection = await NetworkConnectionImplementation.create(
       this.#nextConnectionId++,
       resolvedNetworkName,
       resolvedChainType,
@@ -414,6 +413,19 @@ export class NetworkManagerImplementation implements NetworkManager {
       },
       createProvider,
     );
+
+    const analyticsChainType = isChainTypeRequested
+      ? resolvedChainType
+      : UNREQUESTED_CHAIN_TYPE;
+
+    if (!this.#chainTypesWithSentAnalytics.has(analyticsChainType)) {
+      this.#chainTypesWithSentAnalytics.add(analyticsChainType);
+      // Fire-and-forget: analytics must never delay or break connection
+      // creation
+      void sendNetworkAnalytics(analyticsChainType).catch(() => {});
+    }
+
+    return createdConnection;
   }
 
   /**
@@ -565,7 +577,11 @@ export class NetworkManagerImplementation implements NetworkManager {
   >(
     network: string | undefined,
     chainType: ChainTypeT | undefined,
-  ): { resolvedNetworkName: string; resolvedChainType: ChainTypeT } {
+  ): {
+    resolvedNetworkName: string;
+    resolvedChainType: ChainTypeT;
+    isChainTypeRequested: boolean;
+  } {
     const resolvedNetworkName = network ?? this.#defaultNetwork;
     const existingNetworkConfig = this.#networkConfigs[resolvedNetworkName];
 
@@ -578,8 +594,8 @@ export class NetworkManagerImplementation implements NetworkManager {
       );
     }
 
-    const resolvedChainType =
-      chainType ?? existingNetworkConfig.chainType ?? this.#defaultChainType;
+    const explicitChainType = chainType ?? existingNetworkConfig.chainType;
+    const resolvedChainType = explicitChainType ?? this.#defaultChainType;
 
     return {
       resolvedNetworkName,
@@ -587,6 +603,8 @@ export class NetworkManagerImplementation implements NetworkManager {
       -- The cast is safe because the fallback values are valid chain
       types that match the caller's expected type at runtime. */
       resolvedChainType: resolvedChainType as ChainTypeT,
+      isChainTypeRequested:
+        explicitChainType !== undefined || this.#isDefaultChainTypeConfigured,
     };
   }
 

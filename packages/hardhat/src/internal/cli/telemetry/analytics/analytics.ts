@@ -22,6 +22,12 @@ const log = createDebug("hardhat:core:cli:telemetry:analytics");
 const SESSION_ID = Math.random().toString();
 const ENGAGEMENT_TIME_MSEC = "10000";
 
+/**
+ * The `chainType` that the `network` analytics event reports when the user
+ * requested none.
+ */
+export const UNREQUESTED_CHAIN_TYPE = "undefined";
+
 // Return a boolean for testing purposes to verify that analytics are not sent in CI environments
 export async function sendTelemetryConfigAnalytics(
   enabled: boolean,
