@@ -130,20 +130,6 @@ export class NetworkManagerImplementation implements NetworkManager {
         ),
     );
 
-    const analyticsChainType = this.#isChainTypeRequested(
-      networkConnection.networkName,
-      chainType,
-    )
-      ? networkConnection.chainType
-      : UNREQUESTED_CHAIN_TYPE;
-
-    if (!this.#chainTypesWithSentAnalytics.has(analyticsChainType)) {
-      this.#chainTypesWithSentAnalytics.add(analyticsChainType);
-      // Fire-and-forget: analytics must never delay or break connection
-      // creation
-      void sendNetworkAnalytics(analyticsChainType).catch(() => {});
-    }
-
     /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     -- Cast to NetworkConnection<ChainTypeT> because we know it's valid */
     return networkConnection as NetworkConnection<ChainTypeT>;
@@ -260,7 +246,7 @@ export class NetworkManagerImplementation implements NetworkManager {
     chainType?: ChainTypeT,
     networkConfigOverride?: NetworkConfigOverride,
   ): Promise<NetworkConnection<ChainTypeT>> {
-    const { resolvedNetworkName, resolvedChainType } =
+    const { resolvedNetworkName, resolvedChainType, isChainTypeRequested } =
       this.#resolveNetworkAndChainType(networkName, chainType);
 
     const resolvedNetworkConfig = await this.#resolveNetworkConfig(
@@ -407,7 +393,7 @@ export class NetworkManagerImplementation implements NetworkManager {
       });
     };
 
-    return await NetworkConnectionImplementation.create(
+    const createdConnection = await NetworkConnectionImplementation.create(
       this.#nextConnectionId++,
       resolvedNetworkName,
       resolvedChainType,
@@ -424,6 +410,19 @@ export class NetworkManagerImplementation implements NetworkManager {
       },
       createProvider,
     );
+
+    const analyticsChainType = isChainTypeRequested
+      ? resolvedChainType
+      : UNREQUESTED_CHAIN_TYPE;
+
+    if (!this.#chainTypesWithSentAnalytics.has(analyticsChainType)) {
+      this.#chainTypesWithSentAnalytics.add(analyticsChainType);
+      // Fire-and-forget: analytics must never delay or break connection
+      // creation
+      void sendNetworkAnalytics(analyticsChainType).catch(() => {});
+    }
+
+    return createdConnection;
   }
 
   /**
@@ -570,23 +569,16 @@ export class NetworkManagerImplementation implements NetworkManager {
     return resolvedNetworkConfigOverride;
   }
 
-  #isChainTypeRequested(
-    networkName: string,
-    chainType: string | undefined,
-  ): boolean {
-    return (
-      chainType !== undefined ||
-      this.#networkConfigs[networkName]?.chainType !== undefined ||
-      this.#userConfig.defaultChainType !== undefined
-    );
-  }
-
   #resolveNetworkAndChainType<
     ChainTypeT extends ChainType | string = DefaultChainType,
   >(
     network: string | undefined,
     chainType: ChainTypeT | undefined,
-  ): { resolvedNetworkName: string; resolvedChainType: ChainTypeT } {
+  ): {
+    resolvedNetworkName: string;
+    resolvedChainType: ChainTypeT;
+    isChainTypeRequested: boolean;
+  } {
     const resolvedNetworkName = network ?? this.#defaultNetwork;
     const existingNetworkConfig = this.#networkConfigs[resolvedNetworkName];
 
@@ -599,8 +591,8 @@ export class NetworkManagerImplementation implements NetworkManager {
       );
     }
 
-    const resolvedChainType =
-      chainType ?? existingNetworkConfig.chainType ?? this.#defaultChainType;
+    const explicitChainType = chainType ?? existingNetworkConfig.chainType;
+    const resolvedChainType = explicitChainType ?? this.#defaultChainType;
 
     return {
       resolvedNetworkName,
@@ -608,6 +600,11 @@ export class NetworkManagerImplementation implements NetworkManager {
       -- The cast is safe because the fallback values are valid chain
       types that match the caller's expected type at runtime. */
       resolvedChainType: resolvedChainType as ChainTypeT,
+      // `#defaultChainType` is always set, so only the user config shows
+      // whether the user chose it.
+      isChainTypeRequested:
+        explicitChainType !== undefined ||
+        this.#userConfig.defaultChainType !== undefined,
     };
   }
 
