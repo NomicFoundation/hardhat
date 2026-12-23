@@ -32,7 +32,10 @@ import { exists, readBinaryFile } from "@nomicfoundation/hardhat-utils/fs";
 import { deepMerge } from "@nomicfoundation/hardhat-utils/lang";
 import { AsyncMutex } from "@nomicfoundation/hardhat-utils/synchronization";
 
-import { sendNetworkAnalytics } from "../../cli/telemetry/analytics/analytics.js";
+import {
+  sendNetworkAnalytics,
+  UNREQUESTED_CHAIN_TYPE,
+} from "../../cli/telemetry/analytics/analytics.js";
 import { resolveUserConfigToHardhatConfig } from "../../core/hre.js";
 import { isSupportedChainType } from "../../edr/chain-type.js";
 import { JsonRpcServerImplementation } from "../node/json-rpc/server.js";
@@ -127,11 +130,18 @@ export class NetworkManagerImplementation implements NetworkManager {
         ),
     );
 
-    if (!this.#chainTypesWithSentAnalytics.has(networkConnection.chainType)) {
-      this.#chainTypesWithSentAnalytics.add(networkConnection.chainType);
+    const analyticsChainType = this.#isChainTypeRequested(
+      networkConnection.networkName,
+      chainType,
+    )
+      ? networkConnection.chainType
+      : UNREQUESTED_CHAIN_TYPE;
+
+    if (!this.#chainTypesWithSentAnalytics.has(analyticsChainType)) {
+      this.#chainTypesWithSentAnalytics.add(analyticsChainType);
       // Fire-and-forget: analytics must never delay or break connection
       // creation
-      void sendNetworkAnalytics(networkConnection.chainType).catch(() => {});
+      void sendNetworkAnalytics(analyticsChainType).catch(() => {});
     }
 
     /* eslint-disable-next-line @typescript-eslint/consistent-type-assertions
@@ -199,7 +209,7 @@ export class NetworkManagerImplementation implements NetworkManager {
 
       const connection = await this.create({
         network: resolvedNetworkName,
-        chainType: resolvedChainType,
+        chainType,
       });
 
       let networkCache = this.#getOrCreateCache.get(resolvedNetworkName);
@@ -558,6 +568,17 @@ export class NetworkManagerImplementation implements NetworkManager {
     );
 
     return resolvedNetworkConfigOverride;
+  }
+
+  #isChainTypeRequested(
+    networkName: string,
+    chainType: string | undefined,
+  ): boolean {
+    return (
+      chainType !== undefined ||
+      this.#networkConfigs[networkName]?.chainType !== undefined ||
+      this.#userConfig.defaultChainType !== undefined
+    );
   }
 
   #resolveNetworkAndChainType<
