@@ -56,6 +56,7 @@ export type JsonRpcRequestWrapperFunction = (
 export class NetworkManagerImplementation implements NetworkManager {
   readonly #defaultNetwork: string;
   readonly #defaultChainType: DefaultChainType;
+  readonly #isDefaultChainTypeConfigured: boolean;
   readonly #networkConfigs: Readonly<Record<string, Readonly<NetworkConfig>>>;
   readonly #hookManager: Readonly<HookManager>;
   readonly #artifactsManager: Readonly<ArtifactManager>;
@@ -93,6 +94,8 @@ export class NetworkManagerImplementation implements NetworkManager {
   ) {
     this.#defaultNetwork = defaultNetwork;
     this.#defaultChainType = defaultChainType;
+    this.#isDefaultChainTypeConfigured =
+      userConfig.defaultChainType !== undefined;
     this.#networkConfigs = networkConfigs;
     this.#hookManager = hookManager;
     this.#artifactsManager = artifactsManager;
@@ -600,11 +603,8 @@ export class NetworkManagerImplementation implements NetworkManager {
       -- The cast is safe because the fallback values are valid chain
       types that match the caller's expected type at runtime. */
       resolvedChainType: resolvedChainType as ChainTypeT,
-      // `#defaultChainType` is always set, so only the user config shows
-      // whether the user chose it.
       isChainTypeRequested:
-        explicitChainType !== undefined ||
-        this.#userConfig.defaultChainType !== undefined,
+        explicitChainType !== undefined || this.#isDefaultChainTypeConfigured,
     };
   }
 
