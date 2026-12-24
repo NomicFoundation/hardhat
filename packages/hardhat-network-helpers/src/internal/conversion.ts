@@ -2,6 +2,10 @@ import type { NumberLike } from "../types.js";
 
 import { HardhatError } from "@nomicfoundation/hardhat-errors";
 import { toBigInt as toBigIntUtil } from "@nomicfoundation/hardhat-utils/bigint";
+import {
+  isHexString,
+  unpadHexString,
+} from "@nomicfoundation/hardhat-utils/hex";
 
 export function toNumber(x: NumberLike): number {
   return Number(toRpcQuantity(x));
@@ -12,8 +16,6 @@ export async function toBigInt(x: NumberLike): Promise<bigint> {
 }
 
 export function toRpcQuantity(x: NumberLike): string {
-  let hex: string;
-
   if (typeof x === "number" || typeof x === "bigint") {
     if (x < 0) {
       throw new HardhatError(
@@ -25,7 +27,9 @@ export function toRpcQuantity(x: NumberLike): string {
       );
     }
 
-    hex = `0x${x.toString(16)}`;
+    if (typeof x === "bigint" || Number.isInteger(x)) {
+      return `0x${x.toString(16)}`;
+    }
   } else if (typeof x === "string") {
     if (!x.startsWith("0x")) {
       throw new HardhatError(
@@ -33,20 +37,14 @@ export function toRpcQuantity(x: NumberLike): string {
           .ONLY_ALLOW_0X_PREFIXED_STRINGS,
       );
     }
-    hex = x;
-  } else {
-    throw new HardhatError(
-      HardhatError.ERRORS.NETWORK_HELPERS.GENERAL
-        .CANNOT_CONVERT_TO_RPC_QUANTITY,
-      {
-        value: x,
-      },
-    );
+    // A quantity needs at least one digit, unlike arbitrary hex data.
+    if (x.length > 2 && isHexString(x)) {
+      return unpadHexString(x);
+    }
   }
 
-  if (/^0x0+$/.test(hex)) {
-    return "0x0";
-  }
-
-  return hex.startsWith("0x") ? hex.replace(/^0x0+/, "0x") : `0x${hex}`;
+  throw new HardhatError(
+    HardhatError.ERRORS.NETWORK_HELPERS.GENERAL.CANNOT_CONVERT_TO_RPC_QUANTITY,
+    { value: x },
+  );
 }
