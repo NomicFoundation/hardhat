@@ -1034,6 +1034,14 @@ describe("BigNumber matchers", () => {
           });
         }
       });
+
+      it(`${closeToOrApproximately} should work with non-integer numbers`, () => {
+        expect(1.5).to.be[closeToOrApproximately](1.4, 0.2);
+        expect(1.5).not.to.be[closeToOrApproximately](3, 0.2);
+        expect(() =>
+          expect(1.5).to.be[closeToOrApproximately](3, 0.2),
+        ).to.throw(AssertionError, "expected 1.5 to be close to 3 +/- 0.2");
+      });
     }
 
     const negativeSuccessCases: SuccessCase[] = [
