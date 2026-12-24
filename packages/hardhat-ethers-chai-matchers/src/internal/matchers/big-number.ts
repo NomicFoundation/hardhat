@@ -234,7 +234,7 @@ function overwriteBigNumberCloseTo(
       isBigInt(expectedFlag) ||
       isBigInt(actualArg) ||
       isBigInt(deltaArg) ||
-      typeof actualArg === "number"
+      deltaArg === undefined
     ) {
       if (deltaArg === undefined) {
         // eslint-disable-next-line no-restricted-syntax -- keep the original chai error structure
