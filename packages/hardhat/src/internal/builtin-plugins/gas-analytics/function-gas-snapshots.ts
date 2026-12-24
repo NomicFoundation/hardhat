@@ -14,6 +14,7 @@ import { findDuplicates } from "@nomicfoundation/hardhat-utils/lang";
 
 import {
   getFullyQualifiedName,
+  isFullyQualifiedName,
   parseFullyQualifiedName,
 } from "../../../utils/contract-names.js";
 
@@ -265,7 +266,20 @@ export function compareFunctionGasSnapshots(
   const tolerated: FunctionGasSnapshotChange[] = [];
 
   for (const current of currentSnapshots) {
-    const key = `${current.contractNameOrFqn}#${current.functionSig}`;
+    let key = `${current.contractNameOrFqn}#${current.functionSig}`;
+
+    // A filtered run can use a short name that the full run had to qualify.
+    if (
+      !previousSnapshotsMap.has(key) &&
+      !isFullyQualifiedName(current.contractNameOrFqn)
+    ) {
+      const fqn = getFullyQualifiedName(
+        current.metadata.source,
+        current.contractNameOrFqn,
+      );
+      key = `${fqn}#${current.functionSig}`;
+    }
+
     const previous = previousSnapshotsMap.get(key);
     const currentKind = current.gasUsage.kind;
     const previousKind = previous?.gasUsage.kind;

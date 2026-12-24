@@ -357,6 +357,42 @@ describe("solidity-test/task-action (override in gas-analytics/index)", () => {
         assert.equal(after, before);
       });
 
+      it("should check the matching source when a filtered run selects one of two same-named contracts", async () => {
+        const initialResults = [
+          createSuiteResult("project/test/A.t.sol:TokenTest", [
+            createStandardTestResult("testTransfer()", 25000n),
+          ]),
+          createSuiteResult("project/test/B.t.sol:TokenTest", [
+            createStandardTestResult("testTransfer()", 30000n),
+          ]),
+        ];
+        await handleSnapshot(tmp.path, initialResults, true);
+
+        const filteredResults = [
+          createSuiteResult("project/test/B.t.sol:TokenTest", [
+            createStandardTestResult("testTransfer()", 31000n),
+          ]),
+        ];
+        const { functionGasSnapshotsCheck } = await handleSnapshotCheck(
+          tmp.path,
+          filteredResults,
+          0,
+        );
+
+        const { passed, comparison } = functionGasSnapshotsCheck;
+        assert.equal(passed, false);
+        assert.equal(comparison.changed.length, 1);
+        assert.equal(comparison.changed[0].source, "test/B.t.sol");
+        assert.equal(comparison.changed[0].expected, 30000);
+        assert.equal(comparison.changed[0].actual, 31000);
+        assert.equal(comparison.added.length, 0);
+        assert.equal(comparison.removed.length, 1);
+        assert.equal(
+          comparison.removed[0].contractNameOrFqn,
+          "test/A.t.sol:TokenTest",
+        );
+      });
+
       it("should pass and not modify the baseline when functions are added", async () => {
         const initialResults = [
           createSuiteResult("MyContract", [
