@@ -153,6 +153,20 @@ describe("flatten/task-action", () => {
       });
     });
 
+    describe("When project has imports with comments", function () {
+      useFixtureProject("flatten-task/imports-with-comments-project");
+
+      it("should only remove the import statements", async function () {
+        const hre = await createHRE();
+        const { flattened } = await flattenAction(
+          { files: [], ...logOptions },
+          hre,
+        );
+
+        await assertFlattenedFilesResult(flattened);
+      });
+    });
+
     describe("project where two contracts import the same dependency", function () {
       useFixtureProject("flatten-task/consistent-build-info-names");
 
