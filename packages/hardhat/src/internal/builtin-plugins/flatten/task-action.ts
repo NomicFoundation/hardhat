@@ -21,8 +21,10 @@ const SPDX_LICENSES_REGEX =
 // Match every group where a pragma directive is defined. The first captured group is the pragma directive.
 const PRAGMA_DIRECTIVES_REGEX =
   /^(?: |\t)*(pragma\s*abicoder\s*v(1|2)|pragma\s*experimental\s*ABIEncoderV2)\s*;/gim;
-// Match import statements
-const IMPORT_SOLIDITY_REGEX = /^\s*import(\s+)[\s\S]*?;\s*$/gm;
+// Match import statements, up to their own semicolon. Strings and comments inside a statement are skipped,
+// because they can also contain semicolons. The rest of the line is only matched if it's another import.
+const IMPORT_SOLIDITY_REGEX =
+  /^\s*(?:import\b(?:"[^"\n]*"|'[^'\n]*'|\/\/.*$|\/\*[\s\S]*?\*\/|[^;"'/])*;[^\S\n]*)+(?:\s*$)?/gm;
 
 export interface FlattenActionArguments {
   files: string[];
