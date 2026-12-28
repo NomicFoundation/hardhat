@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { assertThrows } from "@nomicfoundation/hardhat-test-utils";
+
 import { rpcData, rpcTransactionRequest } from "../../src/rpc/index.js";
 
 describe("rpcData", () => {
@@ -22,5 +24,46 @@ describe("rpcTransactionRequest", () => {
     });
 
     assert.deepEqual(request.data, new Uint8Array());
+  });
+
+  it("Should parse input as data", function () {
+    const request = rpcTransactionRequest.parse({
+      from: "0x0000000000000000000000000000000000000001",
+      input: "0x1234",
+    });
+
+    assert.deepEqual(request.data, new Uint8Array([0x12, 0x34]));
+  });
+
+  it("Should accept data and input when they are equal", function () {
+    const request = rpcTransactionRequest.parse({
+      from: "0x0000000000000000000000000000000000000001",
+      data: "0xABCD",
+      input: "0xabcd",
+    });
+
+    assert.deepEqual(request.data, new Uint8Array([0xab, 0xcd]));
+  });
+
+  it("Should treat a null input as unset", function () {
+    const request = rpcTransactionRequest.parse({
+      from: "0x0000000000000000000000000000000000000001",
+      data: "0x1234",
+      input: null,
+    });
+
+    assert.deepEqual(request.data, new Uint8Array([0x12, 0x34]));
+  });
+
+  it("Should reject data and input when they differ", function () {
+    assertThrows(
+      () =>
+        rpcTransactionRequest.parse({
+          from: "0x0000000000000000000000000000000000000001",
+          data: "0x",
+          input: "0x1234",
+        }),
+      (error) => error.message.includes("are both set and not equal"),
+    );
   });
 });
