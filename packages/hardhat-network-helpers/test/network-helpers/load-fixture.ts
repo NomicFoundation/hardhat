@@ -160,6 +160,45 @@ describe("network-helpers - loadFixture", () => {
     assert.equal(calledCount.get(0), 1);
   });
 
+  it("should work when a fixture loads a fixture that was already loaded", async function () {
+    const calls: string[] = [];
+
+    async function baseFixture() {
+      calls.push("base");
+      await networkHelpers.mine();
+      return await networkHelpers.time.latestBlock();
+    }
+    async function otherFixture() {
+      calls.push("other");
+      await networkHelpers.mine();
+    }
+    async function nestedFixture() {
+      calls.push("nested");
+      const result = await networkHelpers.loadFixture(baseFixture);
+      await networkHelpers.mine();
+      return result;
+    }
+
+    const baseBlock = await networkHelpers.loadFixture(baseFixture);
+    await networkHelpers.loadFixture(otherFixture);
+
+    // This reverts to the snapshot of `baseFixture`, which invalidates the
+    // one of `otherFixture`
+    assert.equal(await networkHelpers.loadFixture(nestedFixture), baseBlock);
+
+    // `otherFixture` has to be run again, on top of the current state
+    await networkHelpers.loadFixture(otherFixture);
+    assert.deepEqual(calls, ["base", "other", "nested", "other"]);
+    assert.equal(await networkHelpers.time.latestBlock(), baseBlock + 2);
+
+    // The snapshots of the two nested fixtures are still valid
+    await networkHelpers.loadFixture(nestedFixture);
+    assert.equal(await networkHelpers.time.latestBlock(), baseBlock + 1);
+    await networkHelpers.loadFixture(baseFixture);
+    assert.equal(await networkHelpers.time.latestBlock(), baseBlock);
+    assert.deepEqual(calls, ["base", "other", "nested", "other"]);
+  });
+
   it("should throw when an anonymous regular function is used", async function () {
     await assertRejectsWithHardhatError(
       async () => await networkHelpers.loadFixture(async function () {}),

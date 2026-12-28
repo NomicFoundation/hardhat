@@ -25,10 +25,14 @@ export async function loadFixture<T, ChainTypeT extends ChainType | string>(
     try {
       await snapshot.restorer.restore();
 
-      snapshots = snapshots.filter(
+      const validSnapshots = snapshots.filter(
         (s) =>
           Number(s.restorer.snapshotId) <= Number(snapshot.restorer.snapshotId),
       );
+
+      // We update the array in place because, if this is called from within a
+      // fixture, the outer `loadFixture` call is using the same array.
+      snapshots.splice(0, snapshots.length, ...validSnapshots);
     } catch (e) {
       if (
         HardhatError.isHardhatError(e) &&
