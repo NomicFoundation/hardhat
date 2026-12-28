@@ -5,6 +5,8 @@ export function toEscapedId(id: string): string {
   return id
     .replaceAll("(", "__")
     .replaceAll(")", "___")
+    .replaceAll("[", "_open_")
+    .replaceAll("]", "_close_")
     .replaceAll(",", "____")
     .replaceAll("~", "_____")
     .replaceAll("#", "______")

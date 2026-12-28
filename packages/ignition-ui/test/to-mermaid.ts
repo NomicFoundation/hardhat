@@ -281,6 +281,8 @@ describe("to-mermaid", () => {
 
       m.call(resolver, "setAddr(bytes32,address)", [123, "0x0123"]);
       m.staticCall(resolver, "getAddr(bytes32,address)", [123, "0x0123"]);
+      m.call(resolver, "setAddr(bytes32,address[])", [123, ["0x0123"]]);
+      m.staticCall(resolver, "getAddr(bytes32[2][])", [[[123, 456]]]);
 
       return { resolver };
     });
@@ -302,6 +304,8 @@ describe("to-mermaid", () => {
           Module______ens["Deploy ens"]:::futureNode
           Module______ens.setAddr__bytes32____address___["Call ens.setAddr(bytes32,address)"]:::futureNode
           Module______ens.getAddr__bytes32____address___["Static call ens.getAddr(bytes32,address)"]:::futureNode
+          Module______ens.setAddr__bytes32____address_open__close____["Call ens.setAddr(bytes32,address[])"]:::futureNode
+          Module______ens.getAddr__bytes32_open_2_close__open__close____["Static call ens.getAddr(bytes32[2][])"]:::futureNode
         end
 
       style ModuleInner fill:none,stroke:none
@@ -313,7 +317,9 @@ describe("to-mermaid", () => {
       style Module fill:#fbfbfb,stroke:#e5e6e7
 
       Module______ens.setAddr__bytes32____address___ --> Module______ens
-      Module______ens.getAddr__bytes32____address___ --> Module______ens`;
+      Module______ens.getAddr__bytes32____address___ --> Module______ens
+      Module______ens.setAddr__bytes32____address_open__close____ --> Module______ens
+      Module______ens.getAddr__bytes32_open_2_close__open__close____ --> Module______ens`;
 
     assertDiagram(moduleDefinition, expectedResult);
   });
