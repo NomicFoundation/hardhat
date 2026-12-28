@@ -1,5 +1,6 @@
 import type { ZodType } from "zod";
 
+import { equalsBytes } from "@nomicfoundation/hardhat-utils/bytes";
 import { z } from "zod";
 
 import { rpcAccessList } from "./access-list.js";
@@ -36,20 +37,39 @@ export interface RpcTransactionRequest {
   type?: bigint;
 }
 
-export const rpcTransactionRequest: ZodType<RpcTransactionRequest> = z.object({
-  from: rpcAddress,
-  to: optional(nullableRpcAddress),
-  gas: optional(rpcQuantity),
-  gasPrice: optional(rpcQuantity),
-  value: optional(rpcQuantity),
-  nonce: optional(rpcQuantity),
-  data: optional(rpcData),
-  accessList: optional(rpcAccessList),
-  chainId: optional(rpcQuantity),
-  maxFeePerGas: optional(rpcQuantity),
-  maxPriorityFeePerGas: optional(rpcQuantity),
-  blobs: optional(z.array(rpcData)),
-  blobVersionedHashes: optional(z.array(rpcHash)),
-  authorizationList: optional(rpcAuthorizationList),
-  type: optional(rpcQuantity),
-});
+export const rpcTransactionRequest: ZodType<RpcTransactionRequest> = z
+  .object({
+    from: rpcAddress,
+    to: optional(nullableRpcAddress),
+    gas: optional(rpcQuantity),
+    gasPrice: optional(rpcQuantity),
+    value: optional(rpcQuantity),
+    nonce: optional(rpcQuantity),
+    data: optional(rpcData),
+    input: rpcData.nullish(),
+    accessList: optional(rpcAccessList),
+    chainId: optional(rpcQuantity),
+    maxFeePerGas: optional(rpcQuantity),
+    maxPriorityFeePerGas: optional(rpcQuantity),
+    blobs: optional(z.array(rpcData)),
+    blobVersionedHashes: optional(z.array(rpcHash)),
+    authorizationList: optional(rpcAuthorizationList),
+    type: optional(rpcQuantity),
+  })
+  .refine(
+    ({ data, input }) =>
+      data === undefined ||
+      input === undefined ||
+      input === null ||
+      equalsBytes(data, input),
+    {
+      message:
+        '"data" and "input" are both set and not equal. Please use only one of them',
+      path: ["input"],
+    },
+  )
+  // The JSON-RPC spec calls the calldata `input`, and `data` is its older name
+  .transform(({ input, ...request }) => ({
+    ...request,
+    data: request.data ?? input ?? undefined,
+  }));

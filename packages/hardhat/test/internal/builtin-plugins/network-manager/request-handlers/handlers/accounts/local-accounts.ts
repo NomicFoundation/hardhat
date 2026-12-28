@@ -736,6 +736,31 @@ describe("LocalAccountsHandler", () => {
       assert.equal(jsonRpcRequest.params[0], expectedRaw);
     });
 
+    it("should sign 'input' as the transaction's data", async () => {
+      const tx = {
+        from: "0xb5bc06d4548a3ac17d72b372ae1e416bf65b8ead",
+        to: "0xb5bc06d4548a3ac17d72b372ae1e416bf65b8ead",
+        gas: numberToHexString(100000),
+        nonce: numberToHexString(0),
+        chainId: numberToHexString(MOCK_PROVIDER_CHAIN_ID),
+        maxFeePerGas: numberToHexString(12),
+        maxPriorityFeePerGas: numberToHexString(2),
+      };
+
+      const dataRequest = getJsonRpcRequest(1, "eth_sendTransaction", [
+        { ...tx, data: "0xa9059cbb" },
+      ]);
+      const inputRequest = getJsonRpcRequest(1, "eth_sendTransaction", [
+        { ...tx, input: "0xa9059cbb" },
+      ]);
+
+      await localAccountsHandler.handle(dataRequest);
+      await localAccountsHandler.handle(inputRequest);
+
+      assert.equal(inputRequest.method, "eth_sendRawTransaction");
+      assert.deepEqual(inputRequest.params, dataRequest.params);
+    });
+
     it("should throw if both 'to' and 'data' are undefined", async () => {
       const jsonRpcRequest = getJsonRpcRequest(1, "eth_sendTransaction", [
         {
