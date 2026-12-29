@@ -49,13 +49,35 @@ const PANIC_CODE_NAMES: { [key: number]: string | undefined } = {
 };
 
 /**
+ * Returns an ethers Interface built solely from the artifact's constructor
+ * ABI entries so deployment validation and encoding do not parse unrelated
+ * fragments (such as Solidity library functions with interface-typed params).
+ */
+function getConstructorInterface(artifact: Artifact): Interface {
+  const constructorAbi = artifact.abi.filter((entry) => {
+    if (typeof entry === "string") {
+      return /^constructor\b/.test(entry.trimStart());
+    }
+
+    return (
+      typeof entry === "object" &&
+      entry !== null &&
+      "type" in entry &&
+      entry.type === "constructor"
+    );
+  });
+
+  return new ethers.Interface(constructorAbi);
+}
+
+/**
  * Encodes the constructor arguments for a deployment.
  */
 export function encodeDeploymentArguments(
   artifact: Artifact,
   args: SolidityParameterType[],
 ): string {
-  const iface = new ethers.Interface(artifact.abi);
+  const iface = getConstructorInterface(artifact);
 
   const encodedArgs = iface.encodeDeploy(args);
 
@@ -177,7 +199,7 @@ export function validateContractConstructorArgsLength(
 
   const argsLength = args.length;
 
-  const iface = new ethers.Interface(artifact.abi);
+  const iface = getConstructorInterface(artifact);
   const expectedArgsLength = iface.deploy.inputs.length;
 
   if (argsLength !== expectedArgsLength) {

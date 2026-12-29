@@ -12,8 +12,10 @@ import {
   decodeError,
   encodeArtifactDeploymentData,
   encodeArtifactFunctionCall,
+  encodeDeploymentArguments,
   getEventArgumentFromReceipt,
   validateArtifactFunctionName,
+  validateContractConstructorArgsLength,
 } from "../../src/internal/execution/abi.js";
 import { linkLibraries } from "../../src/internal/execution/libraries.js";
 import { EvmExecutionResultTypes } from "../../src/internal/execution/types/evm-execution.js";
@@ -453,6 +455,126 @@ describe("abi", () => {
         encoded.startsWith(linkLibraries(artifact, libraries)),
         true,
       );
+    });
+
+    it("Should ignore unrelated library ABI fragments when validating and encoding deployments", () => {
+      const libraryAbi = [
+        {
+          type: "function",
+          name: "unwrap",
+          inputs: [
+            {
+              internalType: "contract IExample",
+              name: "x",
+              type: "IExample",
+            },
+          ],
+          outputs: [
+            {
+              internalType: "address",
+              name: "",
+              type: "address",
+            },
+          ],
+          stateMutability: "pure",
+        },
+      ];
+
+      const libraryArtifact: Artifact = {
+        _format: "hh3-artifact-1",
+        contractName: "Lib",
+        sourceName: "contracts/Lib.sol",
+        abi: libraryAbi,
+        bytecode: "0x6000",
+        linkReferences: {},
+        deployedBytecode: "0x6000",
+        deployedLinkReferences: {},
+      };
+
+      const originalLog = console.log;
+      const originalWarn = console.warn;
+      const logged: unknown[][] = [];
+      console.log = (...args: unknown[]) => {
+        logged.push(args);
+      };
+      console.warn = (...args: unknown[]) => {
+        logged.push(args);
+      };
+
+      try {
+        assert.deepEqual(
+          validateContractConstructorArgsLength(libraryArtifact, "Lib", []),
+          [],
+        );
+
+        const wrongLengthErrors = validateContractConstructorArgsLength(
+          libraryArtifact,
+          "Lib",
+          [1n],
+        );
+        assert.equal(wrongLengthErrors.length, 1);
+        assert.equal(
+          wrongLengthErrors[0].number,
+          HardhatError.ERRORS.IGNITION.VALIDATION
+            .INVALID_CONSTRUCTOR_ARGS_LENGTH.number,
+        );
+
+        assert.equal(encodeDeploymentArguments(libraryArtifact, []), "");
+
+        const constructorArtifact: Artifact = {
+          ...libraryArtifact,
+          contractName: "WithConstructor",
+          abi: [
+            ...libraryAbi,
+            {
+              type: "constructor",
+              inputs: [
+                {
+                  internalType: "uint256",
+                  name: "value",
+                  type: "uint256",
+                },
+              ],
+              stateMutability: "nonpayable",
+            },
+          ],
+        };
+        const originalAbiSnapshot = JSON.parse(
+          JSON.stringify(constructorArtifact.abi),
+        );
+
+        assert.deepEqual(
+          validateContractConstructorArgsLength(
+            constructorArtifact,
+            "WithConstructor",
+            [42n],
+          ),
+          [],
+        );
+
+        const missingArgErrors = validateContractConstructorArgsLength(
+          constructorArtifact,
+          "WithConstructor",
+          [],
+        );
+        assert.equal(missingArgErrors.length, 1);
+        assert.equal(
+          missingArgErrors[0].number,
+          HardhatError.ERRORS.IGNITION.VALIDATION
+            .INVALID_CONSTRUCTOR_ARGS_LENGTH.number,
+        );
+
+        assert.equal(
+          encodeDeploymentArguments(constructorArtifact, [42n]),
+          "2a".padStart(64, "0"),
+        );
+
+        assert.deepEqual(constructorArtifact.abi, originalAbiSnapshot);
+        assert.equal(logged.length, 0);
+      } finally {
+        console.log = originalLog;
+        console.warn = originalWarn;
+      }
     });
 
     // TODO: Validate that we throw a nice error in these cases
