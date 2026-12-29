@@ -198,6 +198,75 @@ describe("contracts", () => {
     await contract.off("IncBy", listener);
   });
 
+  it("should trigger a listener when the contract address isn't checksummed", async () => {
+    const signer = await ethers.provider.getSigner(0);
+
+    const factory = new ethers.ContractFactory<[], ExampleContract>(
+      EXAMPLE_CONTRACT.abi,
+      EXAMPLE_CONTRACT.deploymentBytecode,
+      signer,
+    );
+
+    const deployed = await factory.deploy();
+    const address = await deployed.getAddress();
+
+    const contract = new ethers.Contract(
+      address.toLowerCase(),
+      EXAMPLE_CONTRACT.abi,
+      signer,
+    );
+
+    let triggered = 0;
+    const listener = () => {
+      triggered++;
+    };
+    await contract.on("Inc", listener);
+
+    await deployed.inc();
+
+    // contract events are implemented by polling the network, so we have to wait
+    // some time for the event to be emitted
+    await sleep(250);
+
+    await contract.off("Inc", listener);
+
+    assert.equal(triggered, 1);
+  });
+
+  it("should trigger a listener when the contract target is an Addressable", async () => {
+    const signer = await ethers.provider.getSigner(0);
+
+    const factory = new ethers.ContractFactory<[], ExampleContract>(
+      EXAMPLE_CONTRACT.abi,
+      EXAMPLE_CONTRACT.deploymentBytecode,
+      signer,
+    );
+
+    const deployed = await factory.deploy();
+
+    const contract = new ethers.Contract(
+      deployed,
+      EXAMPLE_CONTRACT.abi,
+      signer,
+    );
+
+    let triggered = 0;
+    const listener = () => {
+      triggered++;
+    };
+    await contract.on("Inc", listener);
+
+    await deployed.inc();
+
+    // contract events are implemented by polling the network, so we have to wait
+    // some time for the event to be emitted
+    await sleep(250);
+
+    await contract.off("Inc", listener);
+
+    assert.equal(triggered, 1);
+  });
+
   it("shouldn't trigger a listener for an unrelated event", async () => {
     const signer = await ethers.provider.getSigner(0);
 
