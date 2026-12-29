@@ -1282,39 +1282,10 @@ export class HardhatEthersProvider implements HardhatEthersProviderI {
 
   #getBlockListenerForEvent(event: EventFilter, listener: Listener) {
     return async (blockNumber: number) => {
-      const eventLogs = await this.getLogs({
+      const matchingLogs = await this.getLogs({
+        ...event,
         fromBlock: blockNumber,
         toBlock: blockNumber,
-      });
-
-      const matchingLogs = eventLogs.filter((e) => {
-        if (event.address !== undefined && e.address !== event.address) {
-          return false;
-        }
-        if (event.topics !== undefined) {
-          const topicsToMatch = event.topics;
-          // the array of topics to match can be smaller than the actual
-          // array of topics; in that case only those first topics are
-          // checked
-          const topics = e.topics.slice(0, topicsToMatch.length);
-
-          const topicsMatch = topics.every((topic, i) => {
-            const topicToMatch = topicsToMatch[i];
-            if (topicToMatch === null) {
-              return true;
-            }
-
-            if (typeof topicToMatch === "string") {
-              return topic === topicsToMatch[i];
-            }
-
-            return topicToMatch.includes(topic);
-          });
-
-          return topicsMatch;
-        }
-
-        return true;
       });
 
       for (const matchingLog of matchingLogs) {
