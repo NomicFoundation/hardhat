@@ -163,23 +163,37 @@ export function formatBlock(value: any): BlockParams {
   return result;
 }
 
-const _formatBlock = object({
-  hash: allowNull(formatHash),
-  parentHash: formatHash,
-  number: getNumber,
+const _formatBlock = object(
+  {
+    hash: allowNull(formatHash),
+    parentHash: formatHash,
+    parentBeaconBlockRoot: allowNull(formatHash, null),
+    number: getNumber,
 
-  timestamp: getNumber,
-  nonce: allowNull(formatData),
-  difficulty: getBigInt,
+    timestamp: getNumber,
+    nonce: allowNull(formatData),
+    difficulty: getBigInt,
 
-  gasLimit: getBigInt,
-  gasUsed: getBigInt,
+    gasLimit: getBigInt,
+    gasUsed: getBigInt,
 
-  miner: allowNull(getAddress),
-  extraData: formatData,
+    stateRoot: allowNull(formatHash, null),
+    receiptsRoot: allowNull(formatHash, null),
+    transactionsRoot: allowNull(formatHash, null),
 
-  baseFeePerGas: allowNull(getBigInt),
-});
+    blobGasUsed: allowNull(getBigInt, null),
+    excessBlobGas: allowNull(getBigInt, null),
+
+    miner: allowNull(getAddress),
+    prevRandao: allowNull(formatHash, null),
+    extraData: formatData,
+
+    baseFeePerGas: allowNull(getBigInt),
+  },
+  {
+    prevRandao: ["mixHash"],
+  },
+);
 
 function object(
   format: Record<string, FormatFunc>,
@@ -257,6 +271,7 @@ export function formatTransactionResponse(
   const result = object(
     {
       hash: formatHash,
+      index: allowNull(getNumber),
 
       type: (v: any) => {
         if (v === "0x" || v === null || v === undefined) {
@@ -265,6 +280,7 @@ export function formatTransactionResponse(
         return getNumber(v);
       },
       accessList: allowNull(accessListify, null),
+      blobVersionedHashes: allowNull(arrayOf(formatHash), null),
 
       authorizationList: allowNull(convertToTxAuthorizationList, null),
 
@@ -278,6 +294,7 @@ export function formatTransactionResponse(
       gasPrice: allowNull(getBigInt),
       maxPriorityFeePerGas: allowNull(getBigInt),
       maxFeePerGas: allowNull(getBigInt),
+      maxFeePerBlobGas: allowNull(getBigInt, null),
 
       gasLimit: getBigInt,
       to: allowNull(getAddress, null),
@@ -292,6 +309,7 @@ export function formatTransactionResponse(
     {
       data: ["input"],
       gasLimit: ["gas"],
+      index: ["transactionIndex"],
     },
   )(value);
 
@@ -377,6 +395,7 @@ const _formatTransactionReceipt = object(
     index: getNumber,
     root: allowNull(hexlify),
     gasUsed: getBigInt,
+    blobGasUsed: allowNull(getBigInt, null),
     logsBloom: allowNull(formatData),
     blockHash: formatHash,
     hash: formatHash,
@@ -384,6 +403,7 @@ const _formatTransactionReceipt = object(
     blockNumber: getNumber,
     cumulativeGasUsed: getBigInt,
     effectiveGasPrice: allowNull(getBigInt),
+    blobGasPrice: allowNull(getBigInt, null),
     status: allowNull(getNumber),
     type: allowNull(getNumber, 0),
   },
