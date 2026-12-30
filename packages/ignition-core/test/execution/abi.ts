@@ -1,19 +1,24 @@
-import { HardhatError } from "@nomicfoundation/hardhat-errors";
-import { assertThrowsHardhatError } from "@nomicfoundation/hardhat-test-utils";
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { ethers } from "ethers";
+import type { SolidityParameterType } from "../../src/index.js";
 import type { Artifact } from "../../src/types/artifact.js";
 
-import type { SolidityParameterType } from "../../src/index.js";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { HardhatError } from "@nomicfoundation/hardhat-errors";
+import { assertThrowsHardhatError } from "@nomicfoundation/hardhat-test-utils";
+import { ethers } from "ethers";
+
+
 import {
   decodeArtifactCustomError,
   decodeArtifactFunctionCallResult,
   decodeError,
   encodeArtifactDeploymentData,
   encodeArtifactFunctionCall,
+  encodeDeploymentArguments,
   getEventArgumentFromReceipt,
   validateArtifactFunctionName,
+  validateContractConstructorArgsLength,
 } from "../../src/internal/execution/abi.js";
 import { linkLibraries } from "../../src/internal/execution/libraries.js";
 import { EvmExecutionResultTypes } from "../../src/internal/execution/types/evm-execution.js";
@@ -21,15 +26,92 @@ import {
   type TransactionReceipt,
   TransactionReceiptStatus,
 } from "../../src/internal/execution/types/jsonrpc.js";
-import { assertValidationError } from "../helpers.js";
 import {
   callEncodingFixtures,
   deploymentFixturesArtifacts,
   staticCallResultFixtures,
   staticCallResultFixturesArtifacts,
 } from "../helpers/execution-result-fixtures.js";
+import { assertValidationError } from "../helpers.js";
 
 describe("abi", () => {
+  describe("Constructor ABI parsing", () => {
+    it("Should ignore unrelated library functions when processing constructor arguments", (t) => {
+      const artifact: Artifact = {
+        ...deploymentFixturesArtifacts.WithLibrary,
+        abi: [
+          {
+            type: "function",
+            name: "unwrap",
+            inputs: [
+              {
+                name: "value",
+                type: "IExample",
+                internalType: "contract IExample",
+              },
+            ],
+            outputs: [],
+            stateMutability: "pure",
+          },
+        ],
+      };
+
+      const log = t.mock.method(console, "log", () => {});
+      const warn = t.mock.method(console, "warn", () => {});
+
+      const errors = validateContractConstructorArgsLength(
+        artifact,
+        artifact.contractName,
+        [],
+      );
+
+      assert.equal(errors.length, 0);
+      assert.equal(encodeDeploymentArguments(artifact, []), "");
+
+      const messages = [...log.mock.calls, ...warn.mock.calls].map((call) =>
+        call.arguments.join(" "),
+      );
+
+      assert.equal(
+        messages.some((message) => message.includes("Invalid Fragment")),
+        false,
+      );
+    });
+
+    it("Should preserve constructor argument validation and encoding", () => {
+      const artifact: Artifact = {
+        ...deploymentFixturesArtifacts.WithLibrary,
+        abi: [
+          {
+            type: "constructor",
+            inputs: [{ name: "value", type: "uint256" }],
+            stateMutability: "nonpayable",
+          },
+        ],
+      };
+
+      assert.equal(
+        validateContractConstructorArgsLength(
+          artifact,
+          artifact.contractName,
+          [],
+        ).length,
+        1,
+      );
+
+      assert.equal(
+        validateContractConstructorArgsLength(artifact, artifact.contractName, [
+          42n,
+        ]).length,
+        0,
+      );
+
+      assert.equal(
+        encodeDeploymentArguments(artifact, [42n]),
+        "2a".padStart(64, "0"),
+      );
+    });
+  });
   // These tests validate that type conversions from the underlying abi library
   // (ethers v6 as of this writing) are working as expected, and that no type
   // of the library is used directly in the public API.
@@ -54,7 +136,10 @@ describe("abi", () => {
         `0x${encoded.substring(10)}`, // Remove the selector
       );
 
-      assert(decodeResult.type === EvmExecutionResultTypes.SUCCESSFUL_RESULT);
+      assert(
+        decodeResult.type === EvmExecutionResultTypes.SUCCESSFUL_RESULT,
+        "Expected the decoded result to be successful",
+      );
       return decodeResult.values;
     }
 
@@ -502,7 +587,10 @@ describe("abi", () => {
         `0x${encoded.substring(10)}`, // Remove the selector
       );
 
-      assert(decodeResult.type === EvmExecutionResultTypes.SUCCESSFUL_RESULT);
+      assert(
+        decodeResult.type === EvmExecutionResultTypes.SUCCESSFUL_RESULT,
+        "Expected the decoded result to be successful",
+      );
 
       assert.deepEqual(decodeResult.values, {
         positional: [

@@ -48,6 +48,16 @@ const PANIC_CODE_NAMES: { [key: number]: string | undefined } = {
   [0x51]: "UNINITIALIZED_FUNCTION_CALL",
 };
 
+function getConstructorInterface(artifact: Artifact): Interface {
+  const constructorAbi = artifact.abi.filter((fragment) =>
+    typeof fragment === "string"
+      ? /^\s*constructor\s*\(/.test(fragment)
+      : fragment?.type === "constructor",
+  );
+
+  return new ethers.Interface(constructorAbi);
+}
+
 /**
  * Encodes the constructor arguments for a deployment.
  */
@@ -55,7 +65,7 @@ export function encodeDeploymentArguments(
   artifact: Artifact,
   args: SolidityParameterType[],
 ): string {
-  const iface = new ethers.Interface(artifact.abi);
+  const iface = getConstructorInterface(artifact);
 
   const encodedArgs = iface.encodeDeploy(args);
 
@@ -177,7 +187,7 @@ export function validateContractConstructorArgsLength(
 
   const argsLength = args.length;
 
-  const iface = new ethers.Interface(artifact.abi);
+  const iface = getConstructorInterface(artifact);
   const expectedArgsLength = iface.deploy.inputs.length;
 
   if (argsLength !== expectedArgsLength) {
