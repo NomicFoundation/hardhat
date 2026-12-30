@@ -920,6 +920,27 @@ describe("hardhat ethers provider", () => {
       assert.equal(block.prefetchedTransactions[0].hash, tx.hash);
       assert.equal(block.prefetchedTransactions[0].from, signer.address);
     });
+
+    it("should include the header fields that ethers exposes", async () => {
+      const randao = `0x${"12".repeat(32)}`;
+      await ethers.provider.send("hardhat_setPrevRandao", [randao]);
+      await ethers.provider.send("hardhat_mine");
+
+      const rawBlock = await ethers.provider.send("eth_getBlockByNumber", [
+        "latest",
+        false,
+      ]);
+      const block = await ethers.provider.getBlock("latest");
+
+      assertIsNotNull(block);
+      assert.equal(block.prevRandao, randao);
+      assert.equal(block.stateRoot, rawBlock.stateRoot);
+      assert.equal(block.receiptsRoot, rawBlock.receiptsRoot);
+      assert.equal(block.transactionsRoot, rawBlock.transactionsRoot);
+      assert.equal(block.parentBeaconBlockRoot, rawBlock.parentBeaconBlockRoot);
+      assert.equal(block.blobGasUsed, BigInt(rawBlock.blobGasUsed));
+      assert.equal(block.excessBlobGas, BigInt(rawBlock.excessBlobGas));
+    });
   });
 
   describe("getTransaction", () => {
@@ -931,6 +952,23 @@ describe("hardhat ethers provider", () => {
 
       assertIsNotNull(fetchedTx);
       assert.equal(fetchedTx.hash, sentTx.hash);
+    });
+
+    it("should include the index of the transaction in the block", async () => {
+      const signer = await ethers.provider.getSigner(0);
+      await ethers.provider.send("evm_setAutomine", [false]);
+      await signer.sendTransaction({ to: signer });
+      const { hash } = await signer.sendTransaction({ to: signer });
+
+      const pendingTx = await ethers.provider.getTransaction(hash);
+      assertIsNotNull(pendingTx);
+      assert.equal(pendingTx.index, undefined);
+
+      await ethers.provider.send("hardhat_mine");
+
+      const tx = await ethers.provider.getTransaction(hash);
+      assertIsNotNull(tx);
+      assert.equal(tx.index, 1);
     });
 
     it("should return null if the transaction doesn't exist", async () => {

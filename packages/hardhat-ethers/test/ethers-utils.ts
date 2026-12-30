@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 
 import {
   copyRequest,
+  formatTransactionReceipt,
+  formatTransactionResponse,
   getRpcTransaction,
 } from "../src/internal/ethers-utils/ethers-utils.js";
 
@@ -10,6 +12,7 @@ const TO = "0x2a97a65d5673a2c61e95ce33cecadf24f654f96d";
 const BLOB = `0x${"ab".repeat(32)}`;
 const COMMITMENT = `0x${"cd".repeat(48)}`;
 const PROOF = `0x${"ef".repeat(48)}`;
+const HASH = `0x${"22".repeat(32)}`;
 const VERSIONED_HASH = `0x01${"AB".repeat(31)}`;
 
 const kzg = {
@@ -73,6 +76,57 @@ describe("ethers-utils", () => {
 
       assert.deepEqual(request, { blobs: [blob] });
       assert.notEqual(request.blobs?.[0], blob, "blobs should be copied");
+    });
+  });
+
+  describe("formatTransactionResponse", () => {
+    it("should keep the EIP-4844 fields", () => {
+      const tx = formatTransactionResponse({
+        hash: HASH,
+        type: "0x3",
+        chainId: "0x1",
+        nonce: "0x0",
+        from: TO,
+        to: TO,
+        gas: "0x5208",
+        value: "0x0",
+        input: "0x",
+        maxFeePerGas: "0x2",
+        maxPriorityFeePerGas: "0x1",
+        maxFeePerBlobGas: "0x3",
+        blobVersionedHashes: [VERSIONED_HASH],
+        accessList: [],
+        r: HASH,
+        s: `0x${"11".repeat(32)}`,
+        yParity: "0x0",
+      });
+
+      assert.equal(tx.maxFeePerBlobGas, 3n);
+      assert.deepEqual(tx.blobVersionedHashes, [VERSIONED_HASH]);
+    });
+  });
+
+  describe("formatTransactionReceipt", () => {
+    it("should keep the EIP-4844 fields", () => {
+      const receipt = formatTransactionReceipt({
+        transactionHash: HASH,
+        transactionIndex: "0x0",
+        blockHash: HASH,
+        blockNumber: "0x1",
+        from: TO,
+        to: TO,
+        gasUsed: "0x5208",
+        cumulativeGasUsed: "0x5208",
+        effectiveGasPrice: "0x1",
+        blobGasUsed: "0x20000",
+        blobGasPrice: "0x7",
+        logs: [],
+        status: "0x1",
+        type: "0x3",
+      });
+
+      assert.equal(receipt.blobGasUsed, 131072n);
+      assert.equal(receipt.blobGasPrice, 7n);
     });
   });
 });
